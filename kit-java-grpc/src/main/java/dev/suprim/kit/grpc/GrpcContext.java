@@ -3,6 +3,8 @@ package dev.suprim.kit.grpc;
 import io.grpc.Context;
 import io.grpc.Metadata;
 
+import static java.util.Objects.nonNull;
+
 /**
  * Context keys for gRPC request propagation.
  */
@@ -66,22 +68,22 @@ public final class GrpcContext {
         Context ctx = Context.current();
 
         String requestId = MetadataUtils.getString(metadata, MetadataUtils.REQUEST_ID);
-        if (requestId != null) {
+        if (nonNull(requestId)) {
             ctx = ctx.withValue(REQUEST_ID, requestId);
         }
 
         String traceId = MetadataUtils.getString(metadata, MetadataUtils.TRACE_ID);
-        if (traceId != null) {
+        if (nonNull(traceId)) {
             ctx = ctx.withValue(TRACE_ID, traceId);
         }
 
         String userId = MetadataUtils.getString(metadata, MetadataUtils.USER_ID);
-        if (userId != null) {
+        if (nonNull(userId)) {
             ctx = ctx.withValue(USER_ID, userId);
         }
 
         String tenantId = MetadataUtils.getString(metadata, MetadataUtils.TENANT_ID);
-        if (tenantId != null) {
+        if (nonNull(tenantId)) {
             ctx = ctx.withValue(TENANT_ID, tenantId);
         }
 

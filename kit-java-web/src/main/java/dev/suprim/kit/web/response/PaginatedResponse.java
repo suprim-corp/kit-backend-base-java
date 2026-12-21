@@ -9,6 +9,8 @@ import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.Objects;
 
+import static java.util.Objects.isNull;
+
 @Builder
 public record PaginatedResponse<T>(
 		@Schema(description = "Response code", example = "200") int code,
@@ -23,18 +25,18 @@ public record PaginatedResponse<T>(
 	private static final int FIRST_PAGE = 1;
 
 	public PaginatedResponse {
-		if (data == null) {
+		if (isNull(data)) {
 			data = List.of();
 		} else {
 			data = List.copyOf(data);
 		}
-		if (pagination == null) {
+		if (isNull(pagination)) {
 			pagination = PaginationInfo.emptyPagination();
 		}
 		if (code == 0) {
 			code = ApiStatus.SUCCESS.getCode();
 		}
-		if (message == null) {
+		if (isNull(message)) {
 			message = ApiStatus.get(code)
 					.map(ApiStatus::getMessage)
 					.orElse(null);
@@ -65,7 +67,11 @@ public record PaginatedResponse<T>(
 			List<String> sorting
 	) {
 		public PaginationInfo {
-			sorting = sorting == null ? List.of() : List.copyOf(sorting);
+			if (isNull(sorting)) {
+				sorting = List.of();
+			} else {
+				sorting = List.copyOf(sorting);
+			}
 			currentPageCount = Math.max(currentPageCount, 0);
 			totalPages = Math.max(totalPages, 0);
 			page = Math.max(page, FIRST_PAGE);

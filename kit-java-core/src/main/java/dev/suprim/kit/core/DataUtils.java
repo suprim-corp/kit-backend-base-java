@@ -35,21 +35,21 @@ public final class DataUtils {
      * Checks if a string is null or empty.
      */
     public static boolean isNullOrEmpty(String str) {
-        return str == null || str.isEmpty();
+        return isNull(str) || str.isEmpty();
     }
 
     /**
      * Checks if a string is null or blank (empty or whitespace only).
      */
     public static boolean isNullOrBlank(String str) {
-        return str == null || str.isBlank();
+        return isNull(str) || str.isBlank();
     }
 
     /**
      * Checks if a collection is null or empty.
      */
     public static boolean isNullOrEmpty(Collection<?> collection) {
-        return collection == null || collection.isEmpty();
+        return isNull(collection) || collection.isEmpty();
     }
 
     /**
@@ -57,9 +57,13 @@ public final class DataUtils {
      */
     @SafeVarargs
     public static <T> T coalesce(T... values) {
-        if (values == null) return null;
+        if (isNull(values)) {
+            return null;
+        }
         for (T value : values) {
-            if (value != null) return value;
+            if (nonNull(value)) {
+                return value;
+            }
         }
         return null;
     }
@@ -94,7 +98,7 @@ public final class DataUtils {
      * Converts a string to lowercase safely.
      */
     public static String toLowerCase(String str) {
-        if (str == null) {
+        if (isNull(str)) {
             return null;
         }
         return str.toLowerCase(Locale.ROOT);
@@ -104,7 +108,7 @@ public final class DataUtils {
      * Converts a string to uppercase safely.
      */
     public static String toUpperCase(String str) {
-        if (str == null) {
+        if (isNull(str)) {
             return null;
         }
         return str.toUpperCase(Locale.ROOT);
@@ -114,7 +118,7 @@ public final class DataUtils {
      * Trims a string safely.
      */
     public static String trim(String str) {
-        if (str == null) {
+        if (isNull(str)) {
             return null;
         }
         return str.trim();

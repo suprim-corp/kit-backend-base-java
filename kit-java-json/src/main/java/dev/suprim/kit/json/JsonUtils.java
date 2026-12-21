@@ -19,13 +19,29 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+
+import static java.util.Objects.isNull;
 
 /**
  * JSON utilities for serialization, deserialization, and map conversions.
  */
 public final class JsonUtils {
     private static final ObjectMapper OBJECT_MAPPER = createObjectMapper();
+    private static final Set<PropertyNamingStrategy> BUILTIN_NAMING_STRATEGIES = Set.of(
+            PropertyNamingStrategies.LOWER_CAMEL_CASE,
+            PropertyNamingStrategies.UPPER_CAMEL_CASE,
+            PropertyNamingStrategies.SNAKE_CASE,
+            PropertyNamingStrategies.UPPER_SNAKE_CASE,
+            PropertyNamingStrategies.LOWER_CASE,
+            PropertyNamingStrategies.KEBAB_CASE,
+            PropertyNamingStrategies.LOWER_DOT_CASE
+    );
+    private static final Map<PropertyNamingStrategy, ObjectMapper> NAMING_MAPPERS =
+            new ConcurrentHashMap<>();
 
     private JsonUtils() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
@@ -36,8 +52,10 @@ public final class JsonUtils {
         javaTimeModule.addDeserializer(LocalDateTime.class, new ValueDeserializer<>() {
             @Override
             public LocalDateTime deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
-                String dateString = p.getText();
-                if (dateString == null || dateString.isEmpty()) {
+                String dateString = Optional.ofNullable(p.getText())
+                    .filter(value -> !value.isEmpty())
+                    .orElse(null);
+                if (isNull(dateString)) {
                     return null;
                 }
                 try {
@@ -103,17 +121,26 @@ public final class JsonUtils {
     /** Converts an object to Map using specified naming strategy. */
     public static Map<String, Object> toMap(Object object, PropertyNamingStrategy namingStrategy) {
         try {
-            ObjectMapper mapper = JsonMapper.builderWithJackson2Defaults()
-                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
-                .propertyNamingStrategy(namingStrategy != null
-                    ? namingStrategy
-                    : PropertyNamingStrategies.SNAKE_CASE
-                )
-                .build();
-            return mapper.convertValue(object, new TypeReference<>() {});
+            return mapperFor(namingStrategy).convertValue(object, new TypeReference<>() {});
         } catch (Exception e) {
             throw new RuntimeException("Failed to convert object to map", e);
         }
+    }
+
+    private static ObjectMapper mapperFor(PropertyNamingStrategy namingStrategy) {
+        PropertyNamingStrategy strategy = Optional.ofNullable(namingStrategy)
+            .orElse(PropertyNamingStrategies.SNAKE_CASE);
+        if (!BUILTIN_NAMING_STRATEGIES.contains(strategy)) {
+            return createNamingMapper(strategy);
+        }
+        return NAMING_MAPPERS.computeIfAbsent(strategy, JsonUtils::createNamingMapper);
+    }
+
+    private static ObjectMapper createNamingMapper(PropertyNamingStrategy strategy) {
+        return JsonMapper.builderWithJackson2Defaults()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .propertyNamingStrategy(strategy)
+            .build();
     }
 
     /** Converts a Map to object. */
@@ -145,7 +172,7 @@ public final class JsonUtils {
 
     /** Parses JSON string to Map. */
     public static Map<String, Object> parseJsonToMap(String json) {
-        if (json == null || json.isBlank()) {
+        if (isNull(json) || json.isBlank()) {
             return Map.of();
         }
         try {
@@ -157,17 +184,17 @@ public final class JsonUtils {
 
     /** Parses JSON string to Map with String values. */
     public static Map<String, String> parseJsonToStringMap(String json) {
-        if (json == null || json.isBlank()) {
+        if (isNull(json) || json.isBlank()) {
             return Map.of();
         }
         try {
             Map<String, Object> raw = OBJECT_MAPPER.readValue(json, new TypeReference<>() {});
-            if (raw == null) {
+            if (isNull(raw)) {
                 return Map.of();
             }
             Map<String, String> result = new HashMap<>();
             raw.forEach((k, v) -> {
-                if (v == null) {
+                if (isNull(v)) {
                     result.put(k, null);
                 } else {
                     result.put(k, String.valueOf(v));
@@ -223,7 +250,7 @@ public final class JsonUtils {
 
     /** Parses any object (including PGobject) to Map. Returns null if input is null. */
     public static Map<String, Object> parseToMap(Object obj) {
-        if (obj == null) {
+        if (isNull(obj)) {
             return null;
         }
         Object normalized = JsonNormalizer.normalizeJsonStrings(obj);
