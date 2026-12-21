@@ -38,13 +38,15 @@ public final class ContextPropagation {
         Map<String, String> contextSnapshot = RequestContext.snapshot();
         Map<String, String> mdcSnapshot = MDC.getCopyOfContextMap();
         return () -> {
+            Map<String, String> previousContext = RequestContext.snapshot();
+            Map<String, String> previousMdc = MDC.getCopyOfContextMap();
             RequestContext.restore(contextSnapshot);
             setMdcContext(mdcSnapshot);
             try {
                 task.run();
             } finally {
-                RequestContext.clear();
-                MDC.clear();
+                restoreContext(previousContext);
+                setMdcContext(previousMdc);
             }
         };
     }
@@ -60,13 +62,15 @@ public final class ContextPropagation {
         Map<String, String> contextSnapshot = RequestContext.snapshot();
         Map<String, String> mdcSnapshot = MDC.getCopyOfContextMap();
         return () -> {
+            Map<String, String> previousContext = RequestContext.snapshot();
+            Map<String, String> previousMdc = MDC.getCopyOfContextMap();
             RequestContext.restore(contextSnapshot);
             setMdcContext(mdcSnapshot);
             try {
                 return task.call();
             } finally {
-                RequestContext.clear();
-                MDC.clear();
+                restoreContext(previousContext);
+                setMdcContext(previousMdc);
             }
         };
     }
@@ -74,5 +78,13 @@ public final class ContextPropagation {
     private static void setMdcContext(Map<String, String> mdcSnapshot) {
         Optional.ofNullable(mdcSnapshot)
                 .ifPresentOrElse(MDC::setContextMap, MDC::clear);
+    }
+
+    private static void restoreContext(Map<String, String> contextSnapshot) {
+        if (contextSnapshot.isEmpty()) {
+            RequestContext.clear();
+        } else {
+            RequestContext.restore(contextSnapshot);
+        }
     }
 }

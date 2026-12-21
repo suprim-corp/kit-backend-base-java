@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JsonUtilsTest {
 
+    record Wrapped(JsonMapConversionTest.TestRecord inner) {}
+
     @Test
     void getObjectMapper_shouldReturnSharedInstance() {
         assertNotNull(JsonUtils.getObjectMapper());
@@ -109,6 +111,17 @@ class JsonUtilsTest {
             JsonUtils.fromList(source, JsonMapConversionTest.TestRecord.class));
     }
 
+    @Test
+    void fromList_shouldNormalizeJsonStrings() {
+        Map<String, Object> map = new HashMap<>();
+        map.put("inner", "{\"name\":\"first\",\"value\":1}");
+        List<Map<String, Object>> source = List.of(map);
+
+        List<Wrapped> result = JsonUtils.fromList(source, Wrapped.class);
+
+        assertEquals("first", result.get(0).inner().name());
+    }
+
     // parseJsonToMap tests
     @Test
     void parseJsonToMap_shouldParseValidJson() {
@@ -155,6 +168,13 @@ class JsonUtilsTest {
     @Test
     void parseJsonToStringMap_shouldThrowForInvalidJson() {
         assertThrows(RuntimeException.class, () -> JsonUtils.parseJsonToStringMap("not valid json"));
+    }
+
+    @Test
+    void parseJsonToStringMap_shouldReturnEmptyForNullAndBlank() {
+        assertTrue(JsonUtils.parseJsonToStringMap(null).isEmpty());
+        assertTrue(JsonUtils.parseJsonToStringMap("   ").isEmpty());
+        assertTrue(JsonUtils.parseJsonToStringMap("null").isEmpty());
     }
 
     // Private constructor test via reflection

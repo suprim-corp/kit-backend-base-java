@@ -123,6 +123,29 @@ class ContextPropagationTest {
     }
 
     @Test
+    void wrapRunnable_shouldRestorePreviousWorkerContext() throws Exception {
+        RequestContext.set(RequestContext.KEY_TRACE_ID, "parent-trace");
+        MDC.put("traceId", "parent-trace");
+
+        Runnable wrapped = ContextPropagation.wrap(() -> {
+            assertEquals("parent-trace", RequestContext.getTraceId().orElse(null));
+            assertEquals("parent-trace", MDC.get("traceId"));
+        });
+
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        Future<?> future = executor.submit(() -> {
+            RequestContext.set("workerKey", "workerValue");
+            MDC.put("workerMdc", "keep");
+            wrapped.run();
+            assertEquals("workerValue", RequestContext.get("workerKey").orElse(null));
+            assertEquals("keep", MDC.get("workerMdc"));
+            assertNull(MDC.get("traceId"));
+        });
+        future.get();
+        executor.shutdown();
+    }
+
+    @Test
     void constructor_shouldThrowUnsupportedOperationException() throws Exception {
         Constructor<ContextPropagation> constructor = ContextPropagation.class.getDeclaredConstructor();
         constructor.setAccessible(true);

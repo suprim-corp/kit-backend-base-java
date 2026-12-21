@@ -3,6 +3,11 @@ package dev.suprim.kit.web;
 import jakarta.servlet.http.HttpServletRequest;
 import dev.suprim.kit.core.DataUtils;
 
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+import java.util.Locale;
+
 /**
  * Utilities for working with HTTP requests.
  */
@@ -20,18 +25,20 @@ public final class RequestUtils {
             return null;
         }
 
-        // Check X-Forwarded-For header first (may contain multiple IPs)
-        String xForwardedFor = request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR);
-        if (!DataUtils.isNullOrBlank(xForwardedFor)) {
-            // X-Forwarded-For can contain multiple IPs, first one is the client
-            String[] ips = xForwardedFor.split(",");
-            return ips[0].trim();
-        }
+        // Check proxy headers only when the request comes from a trusted proxy
+        if (isTrustedProxyAddress(request.getRemoteAddr())) {
+            String xForwardedFor = request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR);
+            if (!DataUtils.isNullOrBlank(xForwardedFor)) {
+                String clientIp = firstNonBlank(xForwardedFor);
+                if (!DataUtils.isNullOrBlank(clientIp)) {
+                    return clientIp;
+                }
+            }
 
-        // Check X-Real-IP header
-        String xRealIp = request.getHeader(HttpConstants.HEADER_X_REAL_IP);
-        if (!DataUtils.isNullOrBlank(xRealIp)) {
-            return xRealIp.trim();
+            String xRealIp = request.getHeader(HttpConstants.HEADER_X_REAL_IP);
+            if (!DataUtils.isNullOrBlank(xRealIp)) {
+                return xRealIp.trim();
+            }
         }
 
         // Fall back to remote address
@@ -60,8 +67,8 @@ public final class RequestUtils {
             return null;
         }
 
-        if (authHeader.toLowerCase().startsWith("bearer ")) {
-            return authHeader.substring(7).trim();
+        if (authHeader.toLowerCase(Locale.ROOT).startsWith("bearer ")) {
+            return nonBlankOrNull(authHeader.substring(7).trim());
         }
 
         return null;
@@ -81,8 +88,8 @@ public final class RequestUtils {
             return null;
         }
 
-        if (authHeader.toLowerCase().startsWith("basic ")) {
-            return authHeader.substring(6).trim();
+        if (authHeader.toLowerCase(Locale.ROOT).startsWith("basic ")) {
+            return nonBlankOrNull(authHeader.substring(6).trim());
         }
 
         return null;
@@ -155,5 +162,45 @@ public final class RequestUtils {
         }
         String value = request.getHeader(headerName);
         return DataUtils.isNullOrBlank(value) ? defaultValue : value;
+    }
+
+    static boolean isTrustedProxyAddress(String remoteAddr) {
+        if (DataUtils.isNullOrBlank(remoteAddr)) {
+            return false;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(remoteAddr.trim());
+            return address.isLoopbackAddress()
+                    || address.isSiteLocalAddress()
+                    || address.isLinkLocalAddress()
+                    || isUniqueLocalIpv6(address);
+        } catch (UnknownHostException e) {
+            return false;
+        }
+    }
+
+    private static boolean isUniqueLocalIpv6(InetAddress address) {
+        if (!(address instanceof Inet6Address)) {
+            return false;
+        }
+        byte[] bytes = address.getAddress();
+        return (bytes[0] & 0xFE) == 0xFC;
+    }
+
+    private static String firstNonBlank(String headerValue) {
+        for (String part : headerValue.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                return trimmed;
+            }
+        }
+        return null;
+    }
+
+    private static String nonBlankOrNull(String value) {
+        if (value.isEmpty()) {
+            return null;
+        }
+        return value;
     }
 }

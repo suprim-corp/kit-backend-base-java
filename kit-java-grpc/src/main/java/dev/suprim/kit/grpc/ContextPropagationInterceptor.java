@@ -2,6 +2,7 @@ package dev.suprim.kit.grpc;
 
 import io.grpc.Context;
 import io.grpc.Contexts;
+import io.grpc.ForwardingServerCallListener;
 import io.grpc.Metadata;
 import io.grpc.ServerCall;
 import io.grpc.ServerCallHandler;
@@ -55,7 +56,17 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
         MDC.put(MDC_TRACE_ID, traceId);
         MDC.put(MDC_REQUEST_ID, requestId);
 
-        return new MdcCleanupListener<>(Contexts.interceptCall(context, call, headers, next));
+        try {
+            return new MdcCleanupListener<>(Contexts.interceptCall(context, call, headers, next));
+        } catch (RuntimeException e) {
+            clearMdc();
+            throw e;
+        }
+    }
+
+    static void clearMdc() {
+        MDC.remove(MDC_TRACE_ID);
+        MDC.remove(MDC_REQUEST_ID);
     }
 
     private String resolveFromMetadata(Metadata headers, Metadata.Key<String> key) {
@@ -75,7 +86,7 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
      * Listener wrapper that cleans up MDC when the call completes or is cancelled.
      */
     private static class MdcCleanupListener<ReqT>
-            extends io.grpc.ForwardingServerCallListener.SimpleForwardingServerCallListener<ReqT> {
+            extends ForwardingServerCallListener.SimpleForwardingServerCallListener<ReqT> {
 
         MdcCleanupListener(ServerCall.Listener<ReqT> delegate) {
             super(delegate);
@@ -86,7 +97,7 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
             try {
                 super.onComplete();
             } finally {
-                clearMdc();
+                ContextPropagationInterceptor.clearMdc();
             }
         }
 
@@ -95,13 +106,8 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
             try {
                 super.onCancel();
             } finally {
-                clearMdc();
+                ContextPropagationInterceptor.clearMdc();
             }
-        }
-
-        private static void clearMdc() {
-            MDC.remove(MDC_TRACE_ID);
-            MDC.remove(MDC_REQUEST_ID);
         }
     }
 }
