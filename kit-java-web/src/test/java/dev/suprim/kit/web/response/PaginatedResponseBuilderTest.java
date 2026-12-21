@@ -24,6 +24,19 @@ class PaginatedResponseBuilderTest {
     }
 
     @Test
+    void builder_paginationInfoNormalizesDefaults() {
+        PaginatedResponse.PaginationInfo pagination = PaginatedResponse.PaginationInfo.builder()
+                .build();
+
+        assertEquals(0, pagination.total());
+        assertEquals(0, pagination.currentPageCount());
+        assertEquals(0, pagination.totalPages());
+        assertEquals(1, pagination.page());
+        assertEquals(20, pagination.size());
+        assertTrue(pagination.sorting().isEmpty());
+    }
+
+    @Test
     void builder_paginationInfoSetsFields() {
         PaginatedResponse.PaginationInfo pagination = PaginatedResponse.PaginationInfo.builder()
                 .total(25)
