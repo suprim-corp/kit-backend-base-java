@@ -112,4 +112,15 @@ class BaseResponseTest {
         assertEquals(42, response.data());
     }
 
+    @Test
+    void builder_defaultsCodeAndMessage() {
+        BaseResponse<String> response = BaseResponse.<String>builder()
+                .data("hello")
+                .build();
+
+        assertEquals(ApiStatus.SUCCESS.getCode(), response.code());
+        assertEquals(ApiStatus.SUCCESS.getMessage(), response.message());
+        assertEquals("hello", response.data());
+    }
+
 }

@@ -15,6 +15,15 @@ public record BaseResponse<T>(
 		@Schema(description = "Response data")
 		T data
 ) {
+	public BaseResponse {
+		if (code == 0) {
+			code = ApiStatus.SUCCESS.getCode();
+		}
+		if (message == null) {
+			message = ApiStatus.SUCCESS.getMessage();
+		}
+	}
+
 	public BaseResponse() {
 		this(ApiStatus.SUCCESS.getCode(), ApiStatus.SUCCESS.getMessage(), null);
 	}

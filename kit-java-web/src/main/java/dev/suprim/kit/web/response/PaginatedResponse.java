@@ -1,12 +1,15 @@
 package dev.suprim.kit.web.response;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.swagger.v3.oas.annotations.media.Schema;
-import org.springframework.data.domain.Pageable;
 import dev.suprim.kit.exception.ApiStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Builder;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Objects;
 
+@Builder
 public record PaginatedResponse<T>(
 		@Schema(description = "Response code", example = "200") int code,
 
@@ -16,14 +19,37 @@ public record PaginatedResponse<T>(
 
 		@Schema(description = "Pagination information") PaginationInfo pagination
 ) {
+	private static final int DEFAULT_PAGE_SIZE = 20;
+	private static final int FIRST_PAGE = 1;
+
+	public PaginatedResponse {
+		if (data == null) {
+			data = List.of();
+		} else {
+			data = List.copyOf(data);
+		}
+		if (pagination == null) {
+			pagination = PaginationInfo.emptyPagination();
+		}
+		if (code == 0) {
+			code = ApiStatus.SUCCESS.getCode();
+		}
+		if (message == null) {
+			message = ApiStatus.SUCCESS.getMessage();
+		}
+	}
+
+	@Builder
 	public record PaginationInfo(
 			@Schema(description = "Total number of items", example = "100") long total,
 
-			@Schema(description = "Current page count", example = "10") @JsonProperty("current_page") long currentPage,
+			@Schema(description = "Number of items on the current page", example = "10")
+			@JsonProperty("current_page") long currentPageCount,
 
-			@Schema(description = "Total number of pages", example = "10") @JsonProperty("total_page") int totalPages,
+			@Schema(description = "Total number of pages", example = "10")
+			@JsonProperty("total_page") int totalPages,
 
-			@Schema(description = "Current page number", example = "1") int page,
+			@Schema(description = "Current page number (1-based)", example = "1") int page,
 
 			@Schema(description = "Number of items per page", example = "10") int size,
 
@@ -33,15 +59,38 @@ public record PaginatedResponse<T>(
 
 			@Schema(description = "Is empty result", example = "false") boolean empty,
 
-			@Schema(description = "Sorting information", example = "100") List<String> sorting
-	) {}
+			@Schema(description = "Sorting information", example = "[\"name;DESC\"]")
+			List<String> sorting
+	) {
+		public PaginationInfo {
+			sorting = sorting == null ? List.of() : List.copyOf(sorting);
+			currentPageCount = Math.max(currentPageCount, 0);
+			totalPages = Math.max(totalPages, 0);
+			page = Math.max(page, FIRST_PAGE);
+			size = size < 1 ? DEFAULT_PAGE_SIZE : size;
+		}
+
+		public static PaginationInfo emptyPagination() {
+			return PaginationInfo.builder()
+					.total(0)
+					.currentPageCount(0)
+					.totalPages(0)
+					.page(FIRST_PAGE)
+					.size(DEFAULT_PAGE_SIZE)
+					.last(true)
+					.first(true)
+					.empty(true)
+					.sorting(List.of())
+					.build();
+		}
+	}
 
 	public PaginatedResponse() {
 		this(
 				ApiStatus.SUCCESS.getCode(),
 				ApiStatus.SUCCESS.getMessage(),
 				List.of(),
-				new PaginationInfo(0, 0, 1, 1, 10, false, true, true, List.of())
+				PaginationInfo.emptyPagination()
 		);
 	}
 
@@ -50,15 +99,10 @@ public record PaginatedResponse<T>(
 				ApiStatus.SUCCESS.getCode(),
 				ApiStatus.SUCCESS.getMessage(),
 				data,
-				new PaginationInfo(
+				calculatePaginationInfo(
 						total,
-						0,
-						1,
-						1,
-						10,
-						false,
-						true,
-						true,
+						FIRST_PAGE,
+						DEFAULT_PAGE_SIZE,
 						List.of()
 				)
 		);
@@ -92,28 +136,48 @@ public record PaginatedResponse<T>(
 			long total,
 			Pageable pageable
 	) {
-		int pageSize = pageable.getPageSize() < 1 ? 20 : pageable.getPageSize();
-		int page = Math.max(pageable.getPageNumber(), 1);
-
-		int totalPages = (int) Math.ceil((double) total / pageSize);
-		boolean isLast = page >= totalPages;
-		boolean isFirst = page < 2;
-		boolean isEmpty = total == 0;
-		long currentPage = Math.min(
-				total - (long) (page - 1) * pageSize,
-				pageSize
-		);
-
-		return new PaginationInfo(
+		Objects.requireNonNull(pageable, "pageable must not be null");
+		int pageSize = pageable.getPageSize() < 1
+				? DEFAULT_PAGE_SIZE
+				: pageable.getPageSize();
+		int page = Math.max(pageable.getPageNumber(), 0) + FIRST_PAGE;
+		return calculatePaginationInfo(
 				total,
-				currentPage,
-				totalPages,
 				page,
 				pageSize,
-				isLast,
-				isFirst,
-				isEmpty,
 				SortUtils.fromPageable(pageable)
 		);
+	}
+
+	private static PaginationInfo calculatePaginationInfo(
+			long total,
+			int page,
+			int pageSize,
+			List<String> sorting
+	) {
+		if (total < 0) {
+			throw new IllegalArgumentException("total must not be negative");
+		}
+
+		int totalPages = (int) Math.ceil((double) total / pageSize);
+		return PaginationInfo.builder()
+				.total(total)
+				.currentPageCount(itemsOnPage(total, page, pageSize))
+				.totalPages(totalPages)
+				.page(page)
+				.size(pageSize)
+				.last(page >= totalPages)
+				.first(page <= FIRST_PAGE)
+				.empty(total == 0)
+				.sorting(sorting)
+				.build();
+	}
+
+	private static long itemsOnPage(long total, int page, int pageSize) {
+		if (total == 0) {
+			return 0;
+		}
+		long remaining = total - (long) (page - FIRST_PAGE) * pageSize;
+		return Math.max(0, Math.min(remaining, pageSize));
 	}
 }
