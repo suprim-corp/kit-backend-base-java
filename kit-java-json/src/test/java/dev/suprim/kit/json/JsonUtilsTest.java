@@ -148,6 +148,11 @@ class JsonUtilsTest {
         assertThrows(RuntimeException.class, () -> JsonUtils.parseJsonToMap("not valid json"));
     }
 
+    @Test
+    void parseJsonToMap_shouldReturnEmptyForJsonNull() {
+        assertTrue(JsonUtils.parseJsonToMap("null").isEmpty());
+    }
+
     // parseJsonToStringMap tests
     @Test
     void parseJsonToStringMap_shouldParseToStringValues() {

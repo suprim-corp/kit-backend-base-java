@@ -2,6 +2,7 @@ package dev.suprim.kit.grpc;
 
 import dev.suprim.kit.exception.ApiException;
 import dev.suprim.kit.exception.ApiRuntimeException;
+import dev.suprim.kit.json.JsonUtils;
 import io.grpc.ForwardingServerCallListener;
 import io.grpc.Metadata;
 import io.grpc.ServerCall;
@@ -90,7 +91,11 @@ public class ExceptionInterceptor implements ServerInterceptor {
         if (isNull(data)) {
             return null;
         }
-        return data.toString().getBytes(StandardCharsets.UTF_8);
+        try {
+            return JsonUtils.toJsonString(data).getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            return String.valueOf(data).getBytes(StandardCharsets.UTF_8);
+        }
     }
 
     /**

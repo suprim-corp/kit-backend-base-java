@@ -67,6 +67,9 @@ public record PaginatedResponse<T>(
 			List<String> sorting
 	) {
 		public PaginationInfo {
+			if (total < 0) {
+				throw new IllegalArgumentException("total must not be negative");
+			}
 			if (isNull(sorting)) {
 				sorting = List.of();
 			} else {
@@ -76,6 +79,15 @@ public record PaginatedResponse<T>(
 			totalPages = Math.max(totalPages, 0);
 			page = Math.max(page, FIRST_PAGE);
 			size = size < 1 ? DEFAULT_PAGE_SIZE : size;
+			if (totalPages == 0 && total > 0) {
+				totalPages = (int) Math.ceil((double) total / size);
+			}
+			if (currentPageCount == 0 && total > 0) {
+				currentPageCount = itemsOnPage(total, page, size);
+			}
+			empty = total == 0;
+			first = page == FIRST_PAGE;
+			last = totalPages == 0 || page >= totalPages;
 		}
 
 		public static PaginationInfo emptyPagination() {

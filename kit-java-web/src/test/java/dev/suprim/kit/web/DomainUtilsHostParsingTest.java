@@ -67,8 +67,21 @@ class DomainUtilsHostParsingTest {
 		assertEquals("origin.example.com", DomainUtils.extractDomain(request));
 	}
 
-	@Test
-	void extractDomain_blankForwardedHostEntry_usesNextEntry() {
+    @Test
+    void extractDomain_forwardedHostWithPath_fallsThroughToOrigin() {
+        HttpServletRequest request = mockRequest(
+                Map.of(
+                        "X-Forwarded-Host", "evil.example.com/path",
+                        "Origin", "https://origin.example.com"
+                ),
+                "127.0.0.1"
+        );
+
+        assertEquals("origin.example.com", DomainUtils.extractDomain(request));
+    }
+
+    @Test
+    void extractDomain_blankForwardedHostEntry_usesNextEntry() {
 		HttpServletRequest request = mockRequest(
 				Map.of("X-Forwarded-Host", " , second.example.com"),
 				"127.0.0.1"

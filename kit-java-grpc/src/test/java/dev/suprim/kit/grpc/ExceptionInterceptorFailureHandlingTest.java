@@ -55,7 +55,28 @@ class ExceptionInterceptorFailureHandlingTest {
         StatusRuntimeException result = interceptor.toStatusException(exception);
 
         byte[] bytes = result.getTrailers().get(MetadataUtils.ERROR_DATA);
-        assertArrayEquals(data.getBytes(StandardCharsets.UTF_8), bytes);
+        assertArrayEquals(
+                ("\"" + data + "\"").getBytes(StandardCharsets.UTF_8),
+                bytes
+        );
+    }
+
+    @Test
+    void toStatusException_unserializableData_fallsBackToString() {
+        Object data = new Object();
+        ApiRuntimeException exception = new ApiRuntimeException(
+                CommonErrorCode.VALIDATION_ERROR,
+                "Validation failed",
+                data
+        );
+
+        StatusRuntimeException result = interceptor.toStatusException(exception);
+
+        byte[] bytes = result.getTrailers().get(MetadataUtils.ERROR_DATA);
+        assertArrayEquals(
+                String.valueOf(data).getBytes(StandardCharsets.UTF_8),
+                bytes
+        );
     }
 
     @Test

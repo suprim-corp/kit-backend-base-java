@@ -7,6 +7,7 @@ import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import static java.util.Objects.isNull;
 import static java.util.Objects.nonNull;
@@ -15,6 +16,13 @@ import static java.util.Objects.nonNull;
  * Utilities for working with HTTP requests.
  */
 public final class RequestUtils {
+
+    private static final Pattern IPV4_LITERAL = Pattern.compile(
+            "^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)"
+                    + "(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$"
+    );
+    private static final Pattern IPV6_LITERAL =
+            Pattern.compile("^[0-9a-fA-F:.]*:[0-9a-fA-F:.]*$");
 
     private RequestUtils() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
@@ -30,12 +38,11 @@ public final class RequestUtils {
 
         // Check proxy headers only when the request comes from a trusted proxy
         if (isTrustedProxyAddress(request.getRemoteAddr())) {
-            String xForwardedFor = request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR);
-            if (!DataUtils.isNullOrBlank(xForwardedFor)) {
-                String clientIp = firstNonBlank(xForwardedFor);
-                if (!DataUtils.isNullOrBlank(clientIp)) {
-                    return clientIp;
-                }
+            String clientIp = resolveClientIp(
+                    request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR)
+            );
+            if (!DataUtils.isNullOrBlank(clientIp)) {
+                return clientIp;
             }
 
             String xRealIp = request.getHeader(HttpConstants.HEADER_X_REAL_IP);
@@ -129,7 +136,7 @@ public final class RequestUtils {
         StringBuffer url = request.getRequestURL();
         String queryString = request.getQueryString();
 
-        if (nonNull(queryString)) {
+        if (nonNull(queryString) && !queryString.isEmpty()) {
             url.append("?").append(queryString);
         }
 
@@ -192,14 +199,38 @@ public final class RequestUtils {
         return (bytes[0] & 0xFE) == 0xFC;
     }
 
-    private static String firstNonBlank(String headerValue) {
-        for (String part : headerValue.split(",")) {
-            String trimmed = part.trim();
-            if (!trimmed.isEmpty()) {
-                return trimmed;
-            }
+    private static String resolveClientIp(String headerValue) {
+        if (DataUtils.isNullOrBlank(headerValue)) {
+            return null;
         }
-        return null;
+        String fallback = null;
+        String[] parts = headerValue.split(",");
+        for (int i = parts.length - 1; i >= 0; i--) {
+            String candidate = parts[i].trim();
+            if (candidate.isEmpty() || !isIpLiteral(candidate)) {
+                continue;
+            }
+            if (!isTrustedProxyAddress(candidate)) {
+                return candidate;
+            }
+            fallback = candidate;
+        }
+        return fallback;
+    }
+
+    private static boolean isIpLiteral(String value) {
+        if (IPV4_LITERAL.matcher(value).matches()) {
+            return true;
+        }
+        if (!IPV6_LITERAL.matcher(value).matches()) {
+            return false;
+        }
+        try {
+            InetAddress.getByName(value);
+            return true;
+        } catch (UnknownHostException e) {
+            return false;
+        }
     }
 
     private static String nonBlankOrNull(String value) {

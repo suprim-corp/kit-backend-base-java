@@ -15,6 +15,7 @@ import org.mockito.MockitoAnnotations;
 import org.slf4j.MDC;
 
 import java.io.IOException;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -95,6 +96,26 @@ class RequestContextFilterTest {
         doAnswer(invocation -> {
             assertTrue(RequestContext.getTraceId().isPresent());
             assertTrue(RequestContext.getRequestId().isPresent());
+            return null;
+        }).when(chain).doFilter(request, response);
+
+        filter.doFilter(request, response, chain);
+    }
+
+    @Test
+    void shouldGenerateIdsWhenHeadersAreTooLongOrContainInvalidCharacters()
+            throws IOException, ServletException {
+        when(request.getHeader(HttpConstants.HEADER_X_TRACE_ID)).thenReturn("bad\nvalue");
+        when(request.getHeader(HttpConstants.HEADER_X_REQUEST_ID))
+                .thenReturn("a".repeat(129));
+
+        doAnswer(invocation -> {
+            String traceId = RequestContext.getTraceId().orElseThrow();
+            String requestId = RequestContext.getRequestId().orElseThrow();
+            assertDoesNotThrow(() -> UUID.fromString(traceId));
+            assertDoesNotThrow(() -> UUID.fromString(requestId));
+            assertNotEquals("bad\nvalue", traceId);
+            assertNotEquals("a".repeat(129), requestId);
             return null;
         }).when(chain).doFilter(request, response);
 

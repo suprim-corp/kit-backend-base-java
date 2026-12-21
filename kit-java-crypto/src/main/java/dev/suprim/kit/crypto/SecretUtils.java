@@ -6,6 +6,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Objects;
 import java.util.UUID;
@@ -66,6 +67,22 @@ public record SecretUtils(byte[] masterKey, CryptoProvider provider) {
 		public byte[] checksum() {
 			return checksum.clone();
 		}
+
+		@Override
+		public boolean equals(Object o) {
+			if (this == o) return true;
+			if (!(o instanceof EncryptedSecret that)) return false;
+			return Arrays.equals(ciphertext, that.ciphertext)
+					&& Arrays.equals(iv, that.iv)
+					&& Arrays.equals(tag, that.tag)
+					&& Objects.equals(algo, that.algo)
+					&& Arrays.equals(checksum, that.checksum);
+		}
+
+		@Override
+		public int hashCode() {
+			return Objects.hash(algo, Arrays.hashCode(ciphertext), Arrays.hashCode(iv), Arrays.hashCode(tag), Arrays.hashCode(checksum));
+		}
 	}
 
 	/**
@@ -91,6 +108,18 @@ public record SecretUtils(byte[] masterKey, CryptoProvider provider) {
 		return masterKey.clone();
 	}
 
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+		if (!(o instanceof SecretUtils that)) return false;
+		return Arrays.equals(masterKey, that.masterKey)
+				&& Objects.equals(provider, that.provider);
+	}
+
+	@Override
+	public int hashCode() {
+		return 31 * Arrays.hashCode(masterKey) + Objects.hashCode(provider);
+	}
 	/* ===================== Factory ===================== */
 
 	public static SecretUtils fromBase64Key(String base64Key) {
@@ -189,7 +218,6 @@ public record SecretUtils(byte[] masterKey, CryptoProvider provider) {
 			throw new IllegalStateException("Decrypt failed", e);
 		}
 	}
-
 	/* ===================== Helpers ===================== */
 
 	/**
@@ -205,7 +233,6 @@ public record SecretUtils(byte[] masterKey, CryptoProvider provider) {
 	public static String generateBase64Key(CryptoProvider provider) {
 		return SecretCrypto.generateBase64Key(provider);
 	}
-
 	public static String bytesToBase64(byte[] bytes) {
 		return Base64.getEncoder().encodeToString(bytes);
 	}

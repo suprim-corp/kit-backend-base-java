@@ -3,9 +3,13 @@ package dev.suprim.kit.grpc;
 import dev.suprim.kit.exception.ApiException;
 import dev.suprim.kit.exception.ApiRuntimeException;
 import dev.suprim.kit.exception.ApiStatus;
+import dev.suprim.kit.exception.CommonErrorCode;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
 import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -46,5 +50,19 @@ class ExceptionInterceptorApiStatusTest {
         StatusRuntimeException result = ExceptionInterceptor.toStatusException(exception);
 
         assertEquals(Status.Code.INTERNAL, result.getStatus().getCode());
+    }
+
+    @Test
+    void toStatusException_structuredData_serializesAsJson() {
+        ApiRuntimeException exception = new ApiRuntimeException(
+                CommonErrorCode.VALIDATION_ERROR,
+                "Validation failed",
+                Map.of("field", "email")
+        );
+
+        StatusRuntimeException result = ExceptionInterceptor.toStatusException(exception);
+
+        byte[] data = result.getTrailers().get(MetadataUtils.ERROR_DATA);
+        assertEquals("{\"field\":\"email\"}", new String(data, StandardCharsets.UTF_8));
     }
 }

@@ -98,9 +98,8 @@ public final class DomainUtils {
             if (candidate.isEmpty()) {
                 continue;
             }
-            boolean invalid = candidate.chars()
-                    .anyMatch(ch -> Character.isWhitespace(ch) || Character.isISOControl(ch));
-            return invalid ? null : candidate;
+            String parsed = parseHostFromUrl("http://" + candidate);
+            return candidate.equals(parsed) ? candidate : null;
         }
         return null;
     }
