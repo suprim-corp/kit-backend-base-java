@@ -10,6 +10,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
+
 /**
  * Normalizes nested JSON strings and maps inside arbitrary objects.
  */
@@ -21,7 +24,7 @@ final class JsonNormalizer {
 
     static Object normalizeJsonStrings(Object node) {
         // Handle PostgreSQL PGobject via reflection to avoid compile-time dependency
-        if (node != null && "org.postgresql.util.PGobject".equals(node.getClass().getName())) {
+        if (nonNull(node) && "org.postgresql.util.PGobject".equals(node.getClass().getName())) {
             try {
                 Method getValue = node.getClass().getMethod("getValue");
                 String value = (String) getValue.invoke(node);
@@ -59,7 +62,7 @@ final class JsonNormalizer {
     }
 
     static Object tryParseJson(String s) {
-        if (s == null) {
+        if (isNull(s)) {
             return null;
         }
 

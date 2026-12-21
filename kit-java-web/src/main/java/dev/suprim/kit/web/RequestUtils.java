@@ -8,6 +8,9 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Locale;
 
+import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
+
 /**
  * Utilities for working with HTTP requests.
  */
@@ -21,7 +24,7 @@ public final class RequestUtils {
      * Gets the client IP address from the request, considering proxy headers.
      */
     public static String getClientIpAddress(HttpServletRequest request) {
-        if (request == null) {
+        if (isNull(request)) {
             return null;
         }
 
@@ -50,7 +53,7 @@ public final class RequestUtils {
      * Returns null if no Bearer token is present.
      */
     public static String extractBearerToken(HttpServletRequest request) {
-        if (request == null) {
+        if (isNull(request)) {
             return null;
         }
 
@@ -79,7 +82,7 @@ public final class RequestUtils {
      * Returns null if no Basic auth is present.
      */
     public static String extractBasicAuth(HttpServletRequest request) {
-        if (request == null) {
+        if (isNull(request)) {
             return null;
         }
 
@@ -99,14 +102,14 @@ public final class RequestUtils {
      * Gets the request URI without the context path.
      */
     public static String getRequestPath(HttpServletRequest request) {
-        if (request == null) {
+        if (isNull(request)) {
             return null;
         }
 
         String uri = request.getRequestURI();
         String contextPath = request.getContextPath();
 
-        if (contextPath != null && uri.startsWith(contextPath)) {
+        if (nonNull(contextPath) && uri.startsWith(contextPath)) {
             return uri.substring(contextPath.length());
         }
 
@@ -117,14 +120,14 @@ public final class RequestUtils {
      * Gets the full request URL including query string.
      */
     public static String getFullRequestUrl(HttpServletRequest request) {
-        if (request == null) {
+        if (isNull(request)) {
             return null;
         }
 
         StringBuffer url = request.getRequestURL();
         String queryString = request.getQueryString();
 
-        if (queryString != null) {
+        if (nonNull(queryString)) {
             url.append("?").append(queryString);
         }
 
@@ -135,7 +138,7 @@ public final class RequestUtils {
      * Checks if the request is an AJAX/XHR request.
      */
     public static boolean isAjaxRequest(HttpServletRequest request) {
-        if (request == null) {
+        if (isNull(request)) {
             return false;
         }
 
@@ -147,7 +150,7 @@ public final class RequestUtils {
      * Gets the User-Agent header from the request.
      */
     public static String getUserAgent(HttpServletRequest request) {
-        if (request == null) {
+        if (isNull(request)) {
             return null;
         }
         return request.getHeader(HttpConstants.HEADER_USER_AGENT);
@@ -157,7 +160,7 @@ public final class RequestUtils {
      * Gets a header value or returns a default if not present.
      */
     public static String getHeaderOrDefault(HttpServletRequest request, String headerName, String defaultValue) {
-        if (request == null) {
+        if (isNull(request)) {
             return defaultValue;
         }
         String value = request.getHeader(headerName);

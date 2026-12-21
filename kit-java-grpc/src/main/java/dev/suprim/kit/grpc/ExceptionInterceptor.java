@@ -12,6 +12,8 @@ import io.grpc.StatusRuntimeException;
 
 import java.nio.charset.StandardCharsets;
 
+import static java.util.Objects.isNull;
+
 /**
  * Server interceptor that catches ApiException and ApiRuntimeException
  * and converts them to gRPC StatusException with error details in metadata.
@@ -85,7 +87,7 @@ public class ExceptionInterceptor implements ServerInterceptor {
     }
 
     private static byte[] serializeData(Object data) {
-        if (data == null) {
+        if (isNull(data)) {
             return null;
         }
         return data.toString().getBytes(StandardCharsets.UTF_8);

@@ -2,7 +2,14 @@ package dev.suprim.kit.grpc;
 
 import io.grpc.Metadata;
 
-import static dev.suprim.kit.grpc.GrpcConstants.*;
+import static dev.suprim.kit.grpc.GrpcConstants.ERROR_CODE_KEY;
+import static dev.suprim.kit.grpc.GrpcConstants.ERROR_DATA_KEY;
+import static dev.suprim.kit.grpc.GrpcConstants.REQUEST_ID_KEY;
+import static dev.suprim.kit.grpc.GrpcConstants.TENANT_ID_KEY;
+import static dev.suprim.kit.grpc.GrpcConstants.TRACE_ID_KEY;
+import static dev.suprim.kit.grpc.GrpcConstants.USER_ID_KEY;
+import static java.util.Objects.isNull;
+import static java.util.Objects.nonNull;
 
 /**
  * Utility class for working with gRPC metadata.
@@ -52,7 +59,10 @@ public final class MetadataUtils {
      * Gets a string value from metadata, or null if not present.
      */
     public static String getString(Metadata metadata, Metadata.Key<String> key) {
-        return metadata != null ? metadata.get(key) : null;
+        if (isNull(metadata)) {
+            return null;
+        }
+        return metadata.get(key);
     }
 
     /**
@@ -60,7 +70,10 @@ public final class MetadataUtils {
      */
     public static String getString(Metadata metadata, Metadata.Key<String> key, String defaultValue) {
         String value = getString(metadata, key);
-        return value != null ? value : defaultValue;
+        if (nonNull(value)) {
+            return value;
+        }
+        return defaultValue;
     }
 
     /**
@@ -78,7 +91,7 @@ public final class MetadataUtils {
     public static Metadata withError(int code, byte[] data) {
         Metadata metadata = new Metadata();
         metadata.put(ERROR_CODE, String.valueOf(code));
-        if (data != null) {
+        if (nonNull(data)) {
             metadata.put(ERROR_DATA, data);
         }
         return metadata;

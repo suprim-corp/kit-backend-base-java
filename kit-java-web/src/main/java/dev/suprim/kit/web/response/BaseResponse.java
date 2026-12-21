@@ -4,6 +4,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
 import dev.suprim.kit.exception.ApiStatus;
 
+import static java.util.Objects.isNull;
+
 @Builder
 public record BaseResponse<T>(
 		@Schema(description = "Response code", example = "1")
@@ -19,7 +21,7 @@ public record BaseResponse<T>(
 		if (code == 0) {
 			code = ApiStatus.SUCCESS.getCode();
 		}
-		if (message == null) {
+		if (isNull(message)) {
 			message = ApiStatus.get(code)
 					.map(ApiStatus::getMessage)
 					.orElse(null);
