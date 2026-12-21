@@ -20,7 +20,9 @@ public record BaseResponse<T>(
 			code = ApiStatus.SUCCESS.getCode();
 		}
 		if (message == null) {
-			message = ApiStatus.SUCCESS.getMessage();
+			message = ApiStatus.get(code)
+					.map(ApiStatus::getMessage)
+					.orElse(null);
 		}
 	}
 

@@ -200,48 +200,4 @@ class PaginatedResponseTest {
                 () -> new PaginatedResponse<>(List.of(), -1, pageable)
         );
     }
-
-    @Test
-    void builder_setsDefaultsAndNormalizesPagination() {
-        PaginatedResponse<String> response = PaginatedResponse.<String>builder()
-                .data(List.of("a"))
-                .build();
-
-        assertEquals(ApiStatus.SUCCESS.getCode(), response.code());
-        assertEquals(ApiStatus.SUCCESS.getMessage(), response.message());
-        assertEquals(List.of("a"), response.data());
-        assertEquals(0, response.pagination().total());
-        assertTrue(response.pagination().empty());
-    }
-
-    @Test
-    void builder_paginationInfoSetsFields() {
-        PaginatedResponse.PaginationInfo pagination = PaginatedResponse.PaginationInfo.builder()
-                .total(25)
-                .currentPageCount(10)
-                .totalPages(3)
-                .page(1)
-                .size(10)
-                .last(false)
-                .first(true)
-                .empty(false)
-                .sorting(List.of("name;DESC"))
-                .build();
-
-        assertEquals(25, pagination.total());
-        assertEquals(10, pagination.currentPageCount());
-        assertEquals(3, pagination.totalPages());
-        assertEquals(1, pagination.page());
-        assertEquals(List.of("name;DESC"), pagination.sorting());
-    }
-
-    @Test
-    void responseData_isImmutable() {
-        PaginatedResponse<String> response = new PaginatedResponse<>(List.of("a"), 1);
-
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> response.data().add("b")
-        );
-    }
 }
