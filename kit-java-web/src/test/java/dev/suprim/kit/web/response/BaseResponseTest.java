@@ -112,4 +112,32 @@ class BaseResponseTest {
         assertEquals(42, response.data());
     }
 
+    @Test
+    void builder_defaultsCodeAndMessage() {
+        BaseResponse<String> response = BaseResponse.<String>builder()
+                .data("hello")
+                .build();
+
+        assertEquals(ApiStatus.SUCCESS.getCode(), response.code());
+        assertEquals(ApiStatus.SUCCESS.getMessage(), response.message());
+        assertEquals("hello", response.data());
+    }
+
+    @Test
+    void nullMessageWithErrorCode_usesStatusMessage() {
+        BaseResponse<String> response = new BaseResponse<>(ApiStatus.NOT_FOUND, null, "details");
+
+        assertEquals(ApiStatus.NOT_FOUND.getCode(), response.code());
+        assertEquals(ApiStatus.NOT_FOUND.getMessage(), response.message());
+        assertEquals("details", response.data());
+    }
+
+    @Test
+    void nullMessageWithUnknownCode_keepsNull() {
+        BaseResponse<String> response = new BaseResponse<>(999, null, "details");
+
+        assertEquals(999, response.code());
+        assertNull(response.message());
+    }
+
 }

@@ -47,4 +47,15 @@ class ValidationErrorTest {
 		assertNull(error.field());
 		assertNull(error.message());
 	}
+
+	@Test
+	void builder_setsFields() {
+		ValidationError error = ValidationError.builder()
+				.field("email")
+				.message("Invalid format")
+				.build();
+
+		assertEquals("email", error.field());
+		assertEquals("Invalid format", error.message());
+	}
 }

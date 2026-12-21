@@ -22,7 +22,14 @@ class PaginatedResponseTest {
         assertTrue(response.data().isEmpty());
         assertNotNull(response.pagination());
         assertEquals(0, response.pagination().total());
+        assertEquals(0, response.pagination().totalPages());
+        assertEquals(1, response.pagination().page());
+        assertEquals(20, response.pagination().size());
+        assertTrue(response.pagination().last());
+        assertTrue(response.pagination().first());
         assertTrue(response.pagination().empty());
+        assertEquals(0, response.pagination().currentPageCount());
+        assertTrue(response.pagination().sorting().isEmpty());
     }
 
     @Test
@@ -33,6 +40,24 @@ class PaginatedResponseTest {
         assertEquals(ApiStatus.SUCCESS.getCode(), response.code());
         assertEquals(3, response.data().size());
         assertEquals(100, response.pagination().total());
+        assertEquals(5, response.pagination().totalPages());
+        assertEquals(1, response.pagination().page());
+        assertEquals(20, response.pagination().size());
+        assertTrue(response.pagination().first());
+        assertFalse(response.pagination().last());
+        assertFalse(response.pagination().empty());
+        assertEquals(20, response.pagination().currentPageCount());
+    }
+
+    @Test
+    void dataAndTotalConstructor_handlesNullData() {
+        PaginatedResponse<String> response = new PaginatedResponse<>(null, 0);
+
+        assertNotNull(response.data());
+        assertTrue(response.data().isEmpty());
+        assertEquals(0, response.pagination().totalPages());
+        assertTrue(response.pagination().empty());
+        assertTrue(response.pagination().last());
     }
 
     @Test
@@ -47,21 +72,36 @@ class PaginatedResponseTest {
         assertEquals(25, response.pagination().total());
         assertEquals(3, response.pagination().totalPages());
         assertEquals(10, response.pagination().size());
+        assertEquals(1, response.pagination().page());
+        assertEquals(10, response.pagination().currentPageCount());
         assertTrue(response.pagination().first());
         assertFalse(response.pagination().last());
+        assertFalse(response.pagination().empty());
+    }
+
+    @Test
+    void pageableConstructor_convertsZeroBasedPageToFirstBasedPage() {
+        Pageable pageable = PageRequest.of(1, 10);
+
+        PaginatedResponse<String> response = new PaginatedResponse<>(List.of(), 25, pageable);
+
+        assertEquals(2, response.pagination().page());
+        assertFalse(response.pagination().first());
+        assertFalse(response.pagination().last());
+        assertEquals(10, response.pagination().currentPageCount());
     }
 
     @Test
     void pageableConstructor_detectsLastPage() {
         List<String> data = List.of("item1");
-        // Use pageNumber=3 to get page >= totalPages (3 >= 3 = true for isLast)
         Pageable pageable = PageRequest.of(3, 10);
 
         PaginatedResponse<String> response = new PaginatedResponse<>(data, 25, pageable);
 
         assertTrue(response.pagination().last());
         assertFalse(response.pagination().first());
-        assertEquals(3, response.pagination().page());
+        assertEquals(4, response.pagination().page());
+        assertEquals(0, response.pagination().currentPageCount());
     }
 
     @Test
@@ -73,6 +113,10 @@ class PaginatedResponseTest {
 
         assertTrue(response.pagination().empty());
         assertEquals(0, response.pagination().total());
+        assertEquals(0, response.pagination().totalPages());
+        assertEquals(0, response.pagination().currentPageCount());
+        assertTrue(response.pagination().last());
+        assertTrue(response.pagination().first());
     }
 
     @Test
@@ -104,6 +148,10 @@ class PaginatedResponseTest {
         assertEquals(3, response.data().size());
         assertEquals(50, response.pagination().total());
         assertEquals(10, response.pagination().totalPages());
+        assertEquals(2, response.pagination().page());
+        assertFalse(response.pagination().first());
+        assertFalse(response.pagination().last());
+        assertEquals(5, response.pagination().currentPageCount());
     }
 
     @Test
@@ -115,6 +163,7 @@ class PaginatedResponseTest {
 
         assertEquals(5, response.pagination().totalPages());
         assertEquals(1, response.pagination().size());
+        assertEquals(1, response.pagination().currentPageCount());
     }
 
     @Test
@@ -129,6 +178,26 @@ class PaginatedResponseTest {
 
         assertEquals(20, response.pagination().size());
         assertEquals(2, response.pagination().totalPages());
+        assertEquals(2, response.pagination().page());
+        assertEquals(20, response.pagination().currentPageCount());
+        assertTrue(response.pagination().last());
     }
 
+    @Test
+    void pageableConstructor_throwsForNullPageable() {
+        assertThrows(
+                NullPointerException.class,
+                () -> new PaginatedResponse<>(List.of(), 10, null)
+        );
+    }
+
+    @Test
+    void pageableConstructor_throwsForNegativeTotal() {
+        Pageable pageable = PageRequest.of(0, 10);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> new PaginatedResponse<>(List.of(), -1, pageable)
+        );
+    }
 }
