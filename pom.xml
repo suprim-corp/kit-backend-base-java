@@ -41,8 +41,8 @@
         <jacoco.version>0.8.16</jacoco.version>
 
         <!-- gRPC and Protobuf -->
-        <grpc.version>1.68.2</grpc.version>
-        <protobuf.version>4.29.3</protobuf.version>
+        <grpc.version>1.86.0</grpc.version>
+        <protobuf.version>4.37.1</protobuf.version>
         <protobuf-plugin.version>0.6.1</protobuf-plugin.version>
         <os-maven-plugin.version>1.7.1</os-maven-plugin.version>
     </properties>
