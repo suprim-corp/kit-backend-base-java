@@ -3,6 +3,8 @@ package dev.suprim.kit.crypto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
@@ -58,6 +60,41 @@ class SecretUtilsSecurityTest {
 		);
 
 		assertThrows(IllegalArgumentException.class, () -> utils.decrypt(wrongAlgorithm, secretId, null));
+	}
+
+	@Test
+	void hexToBytes_strictAsciiOnly_throwsForUnicodeDigits() {
+		assertThrows(
+				IllegalArgumentException.class,
+				() -> SecretUtils.hexToBytes("\uFF10\uFF11")
+		);
+	}
+
+	@Test
+	void hexToBytes_uppercasePrefix_succeeds() {
+		assertArrayEquals(
+				new byte[]{0x48, 0x65},
+				SecretUtils.hexToBytes("0X4865")
+		);
+	}
+
+	@Test
+	void hexToBytes_invalidHighDigit_throws() {
+		assertThrows(
+				IllegalArgumentException.class,
+				() -> SecretUtils.hexToBytes("G46F")
+		);
+	}
+
+	@Test
+	void secretCrypto_constructor_throws() throws Exception {
+		Constructor<SecretCrypto> constructor = SecretCrypto.class.getDeclaredConstructor();
+		constructor.setAccessible(true);
+		InvocationTargetException ex = assertThrows(
+				InvocationTargetException.class,
+				constructor::newInstance
+		);
+		assertTrue(ex.getCause() instanceof UnsupportedOperationException);
 	}
 
 	@Test

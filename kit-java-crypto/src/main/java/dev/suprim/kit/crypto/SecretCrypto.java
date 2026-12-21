@@ -13,6 +13,8 @@ import java.util.Base64;
 import java.util.Objects;
 import java.util.UUID;
 
+import static java.util.Objects.nonNull;
+
 /**
  * Package-private cryptographic primitives used by {@link SecretUtils}.
  */
@@ -29,14 +31,19 @@ final class SecretCrypto {
 			String info
 	) {
 		try {
+			byte[] saltBytes = new byte[32];
+			if (nonNull(salt)) {
+				saltBytes = salt;
+			}
 			byte[] prk = hmacSha256(
 					provider,
-					salt == null ? new byte[32] : salt,
+					saltBytes,
 					ikm
 			);
-			byte[] infoBytes = info == null
-					? new byte[0]
-					: info.getBytes(StandardCharsets.UTF_8);
+			byte[] infoBytes = new byte[0];
+			if (nonNull(info)) {
+				infoBytes = info.getBytes(StandardCharsets.UTF_8);
+			}
 			int length = SecretUtils.KEY_BYTES;
 			int hashLen = 32;
 			int blocks = (int) Math.ceil((double) length / (double) hashLen);
@@ -127,13 +134,20 @@ final class SecretCrypto {
 		}
 		byte[] out = new byte[len / 2];
 		for (int i = 0; i < len; i += 2) {
-			int high = Character.digit(s.charAt(i), 16);
-			int low = Character.digit(s.charAt(i + 1), 16);
+			int high = hexDigit(s.charAt(i));
+			int low = hexDigit(s.charAt(i + 1));
 			if (high < 0 || low < 0) {
 				throw new IllegalArgumentException("Invalid hex character at index " + i);
 			}
 			out[i / 2] = (byte) ((high << 4) + low);
 		}
 		return out;
+	}
+
+	private static int hexDigit(char c) {
+		if (c > 0x7F) {
+			return -1;
+		}
+		return Character.digit(c, 16);
 	}
 }
