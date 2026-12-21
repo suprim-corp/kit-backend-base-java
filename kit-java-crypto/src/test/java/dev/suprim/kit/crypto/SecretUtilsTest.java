@@ -351,18 +351,23 @@ class SecretUtilsTest {
 
 	@Test
 	void hexToBytes_mixedCase_succeeds() {
-		byte[] result = SecretUtils.hexToBytes("48eLLo"); // mixed case
-		assertNotNull(result);
+		byte[] result = SecretUtils.hexToBytes("48656c6C6F"); // mixed case "Hello"
+		assertArrayEquals("Hello".getBytes(StandardCharsets.UTF_8), result);
+	}
+
+	@Test
+	void hexToBytes_invalidCharacters_throw() {
+		assertThrows(IllegalArgumentException.class, () -> SecretUtils.hexToBytes("48eLLo"));
 	}
 
 	// Reflection tests for private methods to increase coverage
 	@Test
 	void splitCtAndTag_invalidLength_throws() throws Exception {
-		var method = SecretUtils.class.getDeclaredMethod("splitCtAndTag", byte[].class);
+		var method = SecretCrypto.class.getDeclaredMethod("splitCtAndTag", byte[].class);
 		method.setAccessible(true);
 
-		// GCM tag is 16 bytes, so anything <= 16 bytes should fail
-		byte[] tooShort = new byte[16];
+		// GCM tag is 16 bytes, so any output shorter than the tag must fail
+		byte[] tooShort = new byte[15];
 		var ex = assertThrows(java.lang.reflect.InvocationTargetException.class,
 			() -> method.invoke(null, (Object) tooShort));
 		assertTrue(ex.getCause() instanceof IllegalArgumentException);
@@ -370,36 +375,42 @@ class SecretUtilsTest {
 
 	@Test
 	void hkdfSha256_withNullSalt_succeeds() throws Exception {
-		var method = SecretUtils.class.getDeclaredMethod("hkdfSha256", byte[].class, byte[].class, String.class);
+		var method = SecretCrypto.class.getDeclaredMethod(
+			"hkdfSha256", CryptoProvider.class, byte[].class, byte[].class, String.class
+		);
 		method.setAccessible(true);
 
 		byte[] ikm = new byte[32];
 		// null salt should use default empty salt
-		byte[] result = (byte[]) method.invoke(utils, ikm, null, "info");
+		byte[] result = (byte[]) method.invoke(null, CryptoProvider.DEFAULT, ikm, null, "info");
 		assertNotNull(result);
 		assertEquals(32, result.length);
 	}
 
 	@Test
 	void hkdfSha256_withNullInfo_succeeds() throws Exception {
-		var method = SecretUtils.class.getDeclaredMethod("hkdfSha256", byte[].class, byte[].class, String.class);
+		var method = SecretCrypto.class.getDeclaredMethod(
+			"hkdfSha256", CryptoProvider.class, byte[].class, byte[].class, String.class
+		);
 		method.setAccessible(true);
 
 		byte[] ikm = new byte[32];
 		byte[] salt = new byte[32];
 		// null info should use empty bytes
-		byte[] result = (byte[]) method.invoke(utils, ikm, salt, null);
+		byte[] result = (byte[]) method.invoke(null, CryptoProvider.DEFAULT, ikm, salt, null);
 		assertNotNull(result);
 		assertEquals(32, result.length);
 	}
 
 	@Test
 	void hkdfSha256_withNullSaltAndInfo_succeeds() throws Exception {
-		var method = SecretUtils.class.getDeclaredMethod("hkdfSha256", byte[].class, byte[].class, String.class);
+		var method = SecretCrypto.class.getDeclaredMethod(
+			"hkdfSha256", CryptoProvider.class, byte[].class, byte[].class, String.class
+		);
 		method.setAccessible(true);
 
 		byte[] ikm = new byte[32];
-		byte[] result = (byte[]) method.invoke(utils, ikm, null, null);
+		byte[] result = (byte[]) method.invoke(null, CryptoProvider.DEFAULT, ikm, null, null);
 		assertNotNull(result);
 		assertEquals(32, result.length);
 	}

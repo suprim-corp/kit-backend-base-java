@@ -93,6 +93,16 @@ public class ApiException extends Exception {
         this.data = null;
     }
 
+    /**
+     * Creates an ApiException with explicit code, message, HTTP status, and data payload.
+     */
+    public ApiException(int code, String message, int httpStatus, Object data) {
+        super(message);
+        this.code = code;
+        this.httpStatus = httpStatus;
+        this.data = data;
+    }
+
     public int getCode() {
         return code;
     }
@@ -153,7 +163,7 @@ public class ApiException extends Exception {
         }
 
         public ApiException build() {
-            ApiException ex = new ApiException(code, message, httpStatus);
+            ApiException ex = new ApiException(code, message, httpStatus, data);
             if (nonNull(cause)) {
                 ex.initCause(cause);
             }
@@ -203,7 +213,7 @@ public class ApiException extends Exception {
      * Converts this checked exception to an unchecked ApiRuntimeException.
      */
     public ApiRuntimeException toUnchecked() {
-        ApiRuntimeException unchecked = new ApiRuntimeException(code, getMessage(), httpStatus);
+        ApiRuntimeException unchecked = new ApiRuntimeException(code, getMessage(), httpStatus, data);
         if (nonNull(getCause())) {
             unchecked.initCause(getCause());
         }

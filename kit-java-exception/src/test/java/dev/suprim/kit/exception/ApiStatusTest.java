@@ -72,4 +72,12 @@ class ApiStatusTest {
         assertEquals(ApiStatus.SUCCESS, map.get(1));
         assertEquals(ApiStatus.NOT_FOUND, map.get(404));
     }
+
+    @Test
+    void getMap_shouldBeUnmodifiable() {
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> ApiStatus.getMap().clear()
+        );
+    }
 }
