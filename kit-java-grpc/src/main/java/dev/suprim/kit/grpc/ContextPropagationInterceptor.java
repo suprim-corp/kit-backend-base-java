@@ -17,7 +17,7 @@ import java.util.Optional;
  * gRPC server interceptor that extracts trace/request IDs from incoming metadata,
  * attaches them to the gRPC {@link Context}, and sets SLF4J MDC for log correlation.
  * <p>
- * If trace ID or request ID is absent in metadata, a new UUID v4 is generated.
+ * If trace ID or request ID is absent in metadata, a new UUID v7 is generated.
  * <p>
  * Registration example:
  * <pre>
