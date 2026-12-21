@@ -49,14 +49,6 @@
             <artifactId>protobuf-java</artifactId>
         </dependency>
 
-        <!-- Annotations for generated code -->
-        <dependency>
-            <groupId>org.apache.tomcat</groupId>
-            <artifactId>annotations-api</artifactId>
-            <version>6.0.53</version>
-            <scope>provided</scope>
-        </dependency>
-
         <!-- Testing -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -76,7 +68,6 @@
         <dependency>
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
-            <version>1.5.38</version>
             <scope>test</scope>
         </dependency>
         <dependency>
