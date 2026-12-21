@@ -53,6 +53,24 @@ class RequestUtilsMiscTest {
     }
 
     @Test
+    void getRequestPath_shouldNotStripPartialSegmentContextPath() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/apixyz");
+        when(request.getContextPath()).thenReturn("/api");
+
+        assertEquals("/apixyz", RequestUtils.getRequestPath(request));
+    }
+
+    @Test
+    void getRequestPath_shouldReturnEmptyWhenUriEqualsContextPath() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/api");
+        when(request.getContextPath()).thenReturn("/api");
+
+        assertEquals("", RequestUtils.getRequestPath(request));
+    }
+
+    @Test
     void getFullRequestUrl_shouldReturnNullForNullRequest() {
         assertNull(RequestUtils.getFullRequestUrl(null));
     }

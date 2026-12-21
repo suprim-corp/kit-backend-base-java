@@ -109,7 +109,9 @@ public final class RequestUtils {
         String uri = request.getRequestURI();
         String contextPath = request.getContextPath();
 
-        if (nonNull(contextPath) && uri.startsWith(contextPath)) {
+        if (nonNull(contextPath)
+                && !contextPath.isEmpty()
+                && (uri.equals(contextPath) || uri.startsWith(contextPath + "/"))) {
             return uri.substring(contextPath.length());
         }
 
