@@ -2,7 +2,10 @@ package dev.suprim.kit.json;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -45,6 +48,19 @@ class JsonNormalizerTest {
 
         Object result = tryParseJson.invoke(null, "\"\\\"value\\\"\"");
         assertNotNull(result);
+    }
+
+    @Test
+    void toStringKeyMap_shouldReturnEmptyForNonMap() {
+        Map<String, Object> result = JsonNormalizer.toStringKeyMap("not a map");
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void privateConstructor_shouldThrowException() throws Exception {
+        Constructor<JsonNormalizer> constructor = JsonNormalizer.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+        assertThrows(InvocationTargetException.class, constructor::newInstance);
     }
 
     @Test
