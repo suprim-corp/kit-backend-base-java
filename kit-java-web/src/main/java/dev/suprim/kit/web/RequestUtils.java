@@ -17,8 +17,10 @@ import static java.util.Objects.nonNull;
  */
 public final class RequestUtils {
 
-    private static final Pattern IPV4_LITERAL =
-            Pattern.compile("^\\d{1,3}(\\.\\d{1,3}){3}$");
+    private static final Pattern IPV4_LITERAL = Pattern.compile(
+            "^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)"
+                    + "(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$"
+    );
     private static final Pattern IPV6_LITERAL =
             Pattern.compile("^[0-9a-fA-F:.]*:[0-9a-fA-F:.]*$");
 
@@ -217,8 +219,10 @@ public final class RequestUtils {
     }
 
     private static boolean isIpLiteral(String value) {
-        if (!IPV4_LITERAL.matcher(value).matches()
-                && !IPV6_LITERAL.matcher(value).matches()) {
+        if (IPV4_LITERAL.matcher(value).matches()) {
+            return true;
+        }
+        if (!IPV6_LITERAL.matcher(value).matches()) {
             return false;
         }
         try {

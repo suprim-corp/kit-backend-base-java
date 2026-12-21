@@ -91,7 +91,11 @@ public class ExceptionInterceptor implements ServerInterceptor {
         if (isNull(data)) {
             return null;
         }
-        return JsonUtils.toJsonString(data).getBytes(StandardCharsets.UTF_8);
+        try {
+            return JsonUtils.toJsonString(data).getBytes(StandardCharsets.UTF_8);
+        } catch (RuntimeException e) {
+            return String.valueOf(data).getBytes(StandardCharsets.UTF_8);
+        }
     }
 
     /**

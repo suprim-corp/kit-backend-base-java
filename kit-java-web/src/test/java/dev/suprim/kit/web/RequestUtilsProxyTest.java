@@ -77,7 +77,7 @@ class RequestUtilsProxyTest {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getRemoteAddr()).thenReturn("10.0.0.1");
         when(request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR))
-                .thenReturn("203.0.113.5, not-an-ip, 999.999.999.999, cafe");
+                .thenReturn("203.0.113.5, not-an-ip, 256.1.1.1, :::, cafe");
 
         assertEquals("203.0.113.5", RequestUtils.getClientIpAddress(request));
     }

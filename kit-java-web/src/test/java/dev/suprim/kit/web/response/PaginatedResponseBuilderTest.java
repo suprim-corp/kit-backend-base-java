@@ -40,6 +40,21 @@ class PaginatedResponseBuilderTest {
     }
 
     @Test
+    void builder_paginationInfoDerivesMissingPaginationMetadata() {
+        PaginatedResponse.PaginationInfo pagination = PaginatedResponse.PaginationInfo.builder()
+                .total(50)
+                .size(10)
+                .page(2)
+                .build();
+
+        assertEquals(5, pagination.totalPages());
+        assertEquals(10, pagination.currentPageCount());
+        assertFalse(pagination.first());
+        assertFalse(pagination.last());
+        assertFalse(pagination.empty());
+    }
+
+    @Test
     void builder_paginationInfoRejectsNegativeTotal() {
         assertThrows(
                 IllegalArgumentException.class,

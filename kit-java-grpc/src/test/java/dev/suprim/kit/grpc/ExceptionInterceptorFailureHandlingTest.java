@@ -62,6 +62,24 @@ class ExceptionInterceptorFailureHandlingTest {
     }
 
     @Test
+    void toStatusException_unserializableData_fallsBackToString() {
+        Object data = new Object();
+        ApiRuntimeException exception = new ApiRuntimeException(
+                CommonErrorCode.VALIDATION_ERROR,
+                "Validation failed",
+                data
+        );
+
+        StatusRuntimeException result = interceptor.toStatusException(exception);
+
+        byte[] bytes = result.getTrailers().get(MetadataUtils.ERROR_DATA);
+        assertArrayEquals(
+                String.valueOf(data).getBytes(StandardCharsets.UTF_8),
+                bytes
+        );
+    }
+
+    @Test
     void onMessage_catchesWrappedApiException() {
         ArgumentCaptor<Status> statusCaptor = ArgumentCaptor.forClass(Status.class);
         ArgumentCaptor<Metadata> metadataCaptor = ArgumentCaptor.forClass(Metadata.class);
