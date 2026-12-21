@@ -27,11 +27,13 @@ public final class DomainUtils {
             return null;
         }
 
-        // Try X-Forwarded-Host first (set by reverse proxies)
-        String forwardedHost = request.getHeader(HttpConstants.HEADER_X_FORWARDED_HOST);
-        if (Objects.nonNull(forwardedHost) && !forwardedHost.isBlank()) {
-            // May contain multiple hosts, take the first one (preserve port)
-            return forwardedHost.split(",")[0].trim();
+        // Try X-Forwarded-Host first when the request comes from a trusted proxy
+        if (RequestUtils.isTrustedProxyAddress(request.getRemoteAddr())) {
+            String forwardedHost = request.getHeader(HttpConstants.HEADER_X_FORWARDED_HOST);
+            String host = firstValidHost(forwardedHost);
+            if (Objects.nonNull(host)) {
+                return host;
+            }
         }
 
         // Try Origin header (set by browsers for CORS requests)
@@ -74,13 +76,32 @@ public final class DomainUtils {
         try {
             URI uri = URI.create(url);
             String host = uri.getHost();
+            if (Objects.isNull(host)) {
+                return null;
+            }
             int port = uri.getPort();
             if (port > 0) {
                 return host + ":" + port;
             }
             return host;
-        } catch (Exception e) {
+        } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private static String firstValidHost(String headerValue) {
+        if (Objects.isNull(headerValue) || headerValue.isBlank()) {
+            return null;
+        }
+        for (String part : headerValue.split(",")) {
+            String candidate = part.trim();
+            if (candidate.isEmpty()) {
+                continue;
+            }
+            boolean invalid = candidate.chars()
+                    .anyMatch(ch -> Character.isWhitespace(ch) || Character.isISOControl(ch));
+            return invalid ? null : candidate;
+        }
+        return null;
     }
 }

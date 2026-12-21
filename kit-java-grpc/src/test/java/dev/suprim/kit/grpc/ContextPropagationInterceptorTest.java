@@ -130,6 +130,22 @@ class ContextPropagationInterceptorTest {
     }
 
     @Test
+    void shouldCleanMdcWhenStartCallThrows() {
+        Metadata headers = new Metadata();
+        headers.put(MetadataUtils.TRACE_ID, "trace-error");
+        headers.put(MetadataUtils.REQUEST_ID, "req-error");
+        when(next.startCall(any(), any())).thenThrow(new IllegalStateException("boom"));
+
+        assertThrows(
+                IllegalStateException.class,
+                () -> interceptor.interceptCall(call, headers, next)
+        );
+
+        assertNull(MDC.get(ContextPropagationInterceptor.MDC_TRACE_ID));
+        assertNull(MDC.get(ContextPropagationInterceptor.MDC_REQUEST_ID));
+    }
+
+    @Test
     void shouldCleanMdcOnCancel() {
         Metadata headers = new Metadata();
         headers.put(MetadataUtils.TRACE_ID, "trace-cancel");

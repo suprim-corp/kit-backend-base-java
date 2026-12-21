@@ -2,6 +2,7 @@ package dev.suprim.kit.core;
 
 import java.text.Normalizer;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -93,21 +94,30 @@ public final class DataUtils {
      * Converts a string to lowercase safely.
      */
     public static String toLowerCase(String str) {
-        return str == null ? null : str.toLowerCase();
+        if (str == null) {
+            return null;
+        }
+        return str.toLowerCase(Locale.ROOT);
     }
 
     /**
      * Converts a string to uppercase safely.
      */
     public static String toUpperCase(String str) {
-        return str == null ? null : str.toUpperCase();
+        if (str == null) {
+            return null;
+        }
+        return str.toUpperCase(Locale.ROOT);
     }
 
     /**
      * Trims a string safely.
      */
     public static String trim(String str) {
-        return str == null ? null : str.trim();
+        if (str == null) {
+            return null;
+        }
+        return str.trim();
     }
 
     /**
@@ -147,11 +157,18 @@ public final class DataUtils {
     }
 
     /**
-     * Parses a string to Boolean. Returns true for "true", "1", "yes", "on" (case insensitive).
+     * Parses a string to Boolean. Returns true for "true", "1", "yes", "on"
+     * and false for "false", "0", "no", "off" (case insensitive).
      */
     public static Boolean parseBooleanOrNull(String str) {
         if (isNullOrBlank(str)) return null;
-        String lower = str.trim().toLowerCase();
-        return "true".equals(lower) || "1".equals(lower) || "yes".equals(lower) || "on".equals(lower);
+        String lower = str.trim().toLowerCase(Locale.ROOT);
+        if ("true".equals(lower) || "1".equals(lower) || "yes".equals(lower) || "on".equals(lower)) {
+            return true;
+        }
+        if ("false".equals(lower) || "0".equals(lower) || "no".equals(lower) || "off".equals(lower)) {
+            return false;
+        }
+        return null;
     }
 }

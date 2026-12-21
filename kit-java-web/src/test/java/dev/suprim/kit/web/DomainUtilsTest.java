@@ -211,6 +211,7 @@ class DomainUtilsTest {
 	private HttpServletRequest mockRequest(Map<String, String> headers) {
 		HttpServletRequest request = mock(HttpServletRequest.class);
 		headers.forEach((key, value) -> when(request.getHeader(key)).thenReturn(value));
+		when(request.getRemoteAddr()).thenReturn("127.0.0.1");
 		return request;
 	}
 }

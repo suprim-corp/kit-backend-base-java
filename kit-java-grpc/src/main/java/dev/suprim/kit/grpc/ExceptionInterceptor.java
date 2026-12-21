@@ -2,7 +2,15 @@ package dev.suprim.kit.grpc;
 
 import dev.suprim.kit.exception.ApiException;
 import dev.suprim.kit.exception.ApiRuntimeException;
-import io.grpc.*;
+import io.grpc.ForwardingServerCallListener;
+import io.grpc.Metadata;
+import io.grpc.ServerCall;
+import io.grpc.ServerCallHandler;
+import io.grpc.ServerInterceptor;
+import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
+
+import java.nio.charset.StandardCharsets;
 
 /**
  * Server interceptor that catches ApiException and ApiRuntimeException
@@ -16,7 +24,14 @@ public class ExceptionInterceptor implements ServerInterceptor {
             Metadata headers,
             ServerCallHandler<ReqT, RespT> next) {
 
-        ServerCall.Listener<ReqT> listener = next.startCall(call, headers);
+        ServerCall.Listener<ReqT> listener;
+        try {
+            listener = next.startCall(call, headers);
+        } catch (RuntimeException e) {
+            handleRuntimeException(call, e);
+            return new ServerCall.Listener<>() {
+            };
+        }
 
         return new ForwardingServerCallListener.SimpleForwardingServerCallListener<>(listener) {
 
@@ -24,14 +39,8 @@ public class ExceptionInterceptor implements ServerInterceptor {
             public void onHalfClose() {
                 try {
                     super.onHalfClose();
-                } catch (ApiRuntimeException e) {
-                    closeWithException(call, e.getHttpStatus(), e.getCode(), e.getMessage(), e.getData());
                 } catch (RuntimeException e) {
-                    if (e.getCause() instanceof ApiException apiEx) {
-                        closeWithException(call, apiEx.getHttpStatus(), apiEx.getCode(), apiEx.getMessage(), apiEx.getData());
-                    } else {
-                        throw e;
-                    }
+                    handleRuntimeException(call, e);
                 }
             }
 
@@ -39,11 +48,26 @@ public class ExceptionInterceptor implements ServerInterceptor {
             public void onMessage(ReqT message) {
                 try {
                     super.onMessage(message);
-                } catch (ApiRuntimeException e) {
-                    closeWithException(call, e.getHttpStatus(), e.getCode(), e.getMessage(), e.getData());
+                } catch (RuntimeException e) {
+                    handleRuntimeException(call, e);
                 }
             }
         };
+    }
+
+    private <ReqT, RespT> void handleRuntimeException(
+            ServerCall<ReqT, RespT> call,
+            RuntimeException e) {
+
+        if (e instanceof ApiRuntimeException api) {
+            closeWithException(call, api.getHttpStatus(), api.getCode(), api.getMessage(), api.getData());
+            return;
+        }
+        if (e.getCause() instanceof ApiException apiEx) {
+            closeWithException(call, apiEx.getHttpStatus(), apiEx.getCode(), apiEx.getMessage(), apiEx.getData());
+            return;
+        }
+        throw e;
     }
 
     private <ReqT, RespT> void closeWithException(
@@ -60,12 +84,11 @@ public class ExceptionInterceptor implements ServerInterceptor {
         call.close(grpcStatus, trailers);
     }
 
-    private byte[] serializeData(Object data) {
+    private static byte[] serializeData(Object data) {
         if (data == null) {
             return null;
         }
-        // Simple serialization - in production, use proper JSON serialization
-        return data.toString().getBytes();
+        return data.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     /**
@@ -75,7 +98,7 @@ public class ExceptionInterceptor implements ServerInterceptor {
     public static StatusRuntimeException toStatusException(ApiException e) {
         Status status = GrpcStatusMapper.fromHttpStatus(e.getHttpStatus())
                 .withDescription(e.getMessage());
-        Metadata metadata = MetadataUtils.withError(e.getCode(), serializeDataStatic(e.getData()));
+        Metadata metadata = MetadataUtils.withError(e.getCode(), serializeData(e.getData()));
         return status.asRuntimeException(metadata);
     }
 
@@ -86,14 +109,7 @@ public class ExceptionInterceptor implements ServerInterceptor {
     public static StatusRuntimeException toStatusException(ApiRuntimeException e) {
         Status status = GrpcStatusMapper.fromHttpStatus(e.getHttpStatus())
                 .withDescription(e.getMessage());
-        Metadata metadata = MetadataUtils.withError(e.getCode(), serializeDataStatic(e.getData()));
+        Metadata metadata = MetadataUtils.withError(e.getCode(), serializeData(e.getData()));
         return status.asRuntimeException(metadata);
-    }
-
-    private static byte[] serializeDataStatic(Object data) {
-        if (data == null) {
-            return null;
-        }
-        return data.toString().getBytes();
     }
 }

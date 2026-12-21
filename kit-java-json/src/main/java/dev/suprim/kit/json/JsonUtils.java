@@ -16,7 +16,9 @@ import tools.jackson.databind.module.SimpleModule;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -105,7 +107,8 @@ public final class JsonUtils {
                 .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .propertyNamingStrategy(namingStrategy != null
                     ? namingStrategy
-                    : PropertyNamingStrategies.SNAKE_CASE)
+                    : PropertyNamingStrategies.SNAKE_CASE
+                )
                 .build();
             return mapper.convertValue(object, new TypeReference<>() {});
         } catch (Exception e) {
@@ -128,7 +131,12 @@ public final class JsonUtils {
     public static <T> List<T> fromList(List<Map<String, Object>> source, Class<T> valueType) {
         try {
             return source.stream()
-                .map(map -> OBJECT_MAPPER.convertValue(map, valueType))
+                .map(map -> {
+                    Object normalized = JsonNormalizer.normalizeJsonStrings(map);
+                    Map<String, Object> normalizedMap = JsonNormalizer.toStringKeyMap(normalized);
+                    return OBJECT_MAPPER.convertValue(normalizedMap, valueType);
+                }
+                )
                 .collect(Collectors.toList());
         } catch (Exception e) {
             throw new RuntimeException("Failed to map list to " + valueType.getSimpleName(), e);
@@ -149,10 +157,22 @@ public final class JsonUtils {
 
     /** Parses JSON string to Map with String values. */
     public static Map<String, String> parseJsonToStringMap(String json) {
+        if (json == null || json.isBlank()) {
+            return Map.of();
+        }
         try {
             Map<String, Object> raw = OBJECT_MAPPER.readValue(json, new TypeReference<>() {});
+            if (raw == null) {
+                return Map.of();
+            }
             Map<String, String> result = new HashMap<>();
-            raw.forEach((k, v) -> result.put(k, v != null ? String.valueOf(v) : null));
+            raw.forEach((k, v) -> {
+                if (v == null) {
+                    result.put(k, null);
+                } else {
+                    result.put(k, String.valueOf(v));
+                }
+            });
             return result;
         } catch (Exception e) {
             throw new RuntimeException("Failed to parse JSON to string map", e);
