@@ -94,6 +94,15 @@ class RequestUtilsMiscTest {
     }
 
     @Test
+    void getFullRequestUrl_shouldIgnoreEmptyQueryString() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURL()).thenReturn(new StringBuffer("http://example.com/api"));
+        when(request.getQueryString()).thenReturn("");
+
+        assertEquals("http://example.com/api", RequestUtils.getFullRequestUrl(request));
+    }
+
+    @Test
     void isAjaxRequest_shouldReturnFalseForNullRequest() {
         assertFalse(RequestUtils.isAjaxRequest(null));
     }

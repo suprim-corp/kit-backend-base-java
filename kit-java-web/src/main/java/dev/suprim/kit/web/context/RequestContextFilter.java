@@ -13,6 +13,7 @@ import org.slf4j.MDC;
 
 import java.io.IOException;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Servlet filter that manages trace/request ID propagation for HTTP requests.
@@ -40,6 +41,8 @@ public class RequestContextFilter implements Filter {
 
     public static final String MDC_TRACE_ID = "traceId";
     public static final String MDC_REQUEST_ID = "requestId";
+    private static final int MAX_ID_LENGTH = 128;
+    private static final Pattern VALID_ID = Pattern.compile("[A-Za-z0-9._:-]+");
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -84,8 +87,10 @@ public class RequestContextFilter implements Filter {
      */
     private String resolveHeader(HttpServletRequest request, String headerName) {
         return Optional.ofNullable(request.getHeader(headerName))
-                .filter(value -> !value.isBlank())
                 .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .filter(value -> value.length() <= MAX_ID_LENGTH)
+                .filter(value -> VALID_ID.matcher(value).matches())
                 .orElseGet(() -> UUIDUtils.v7().toString());
     }
 }

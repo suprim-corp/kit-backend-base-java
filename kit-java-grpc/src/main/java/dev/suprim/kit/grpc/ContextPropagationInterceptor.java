@@ -1,5 +1,6 @@
 package dev.suprim.kit.grpc;
 
+import dev.suprim.kit.core.UUIDUtils;
 import io.grpc.Context;
 import io.grpc.Contexts;
 import io.grpc.ForwardingServerCallListener;
@@ -11,7 +12,6 @@ import org.slf4j.MDC;
 
 import java.util.Objects;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * gRPC server interceptor that extracts trace/request IDs from incoming metadata,
@@ -53,26 +53,38 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
         context = attachIfPresent(context, headers, MetadataUtils.TENANT_ID, GrpcContext.TENANT_ID);
 
         // Set MDC for log correlation within this call
+        String previousTraceId = MDC.get(MDC_TRACE_ID);
+        String previousRequestId = MDC.get(MDC_REQUEST_ID);
         MDC.put(MDC_TRACE_ID, traceId);
         MDC.put(MDC_REQUEST_ID, requestId);
 
         try {
-            return new MdcCleanupListener<>(Contexts.interceptCall(context, call, headers, next));
+            ServerCall.Listener<ReqT> delegate = Contexts.interceptCall(context, call, headers, next);
+            return new MdcCleanupListener<>(delegate, previousTraceId, previousRequestId);
         } catch (RuntimeException e) {
-            clearMdc();
+            restoreMdc(previousTraceId, previousRequestId);
             throw e;
         }
     }
 
-    static void clearMdc() {
-        MDC.remove(MDC_TRACE_ID);
-        MDC.remove(MDC_REQUEST_ID);
+    static void restoreMdc(String traceId, String requestId) {
+        restoreMdcValue(MDC_TRACE_ID, traceId);
+        restoreMdcValue(MDC_REQUEST_ID, requestId);
+    }
+
+    private static void restoreMdcValue(String key, String value) {
+        if (Objects.isNull(value)) {
+            MDC.remove(key);
+        } else {
+            MDC.put(key, value);
+        }
     }
 
     private String resolveFromMetadata(Metadata headers, Metadata.Key<String> key) {
         return Optional.ofNullable(MetadataUtils.getString(headers, key))
+                .map(String::trim)
                 .filter(value -> !value.isBlank())
-                .orElseGet(() -> UUID.randomUUID().toString());
+                .orElseGet(() -> UUIDUtils.v7().toString());
     }
 
     private Context attachIfPresent(Context context, Metadata headers,
@@ -88,8 +100,37 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
     private static class MdcCleanupListener<ReqT>
             extends ForwardingServerCallListener.SimpleForwardingServerCallListener<ReqT> {
 
-        MdcCleanupListener(ServerCall.Listener<ReqT> delegate) {
+        private final String previousTraceId;
+        private final String previousRequestId;
+
+        MdcCleanupListener(
+                ServerCall.Listener<ReqT> delegate,
+                String previousTraceId,
+                String previousRequestId
+        ) {
             super(delegate);
+            this.previousTraceId = previousTraceId;
+            this.previousRequestId = previousRequestId;
+        }
+
+        @Override
+        public void onMessage(ReqT message) {
+            try {
+                super.onMessage(message);
+            } catch (RuntimeException e) {
+                restoreMdc(previousTraceId, previousRequestId);
+                throw e;
+            }
+        }
+
+        @Override
+        public void onHalfClose() {
+            try {
+                super.onHalfClose();
+            } catch (RuntimeException e) {
+                restoreMdc(previousTraceId, previousRequestId);
+                throw e;
+            }
         }
 
         @Override
@@ -97,7 +138,7 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
             try {
                 super.onComplete();
             } finally {
-                ContextPropagationInterceptor.clearMdc();
+                restoreMdc(previousTraceId, previousRequestId);
             }
         }
 
@@ -106,7 +147,7 @@ public class ContextPropagationInterceptor implements ServerInterceptor {
             try {
                 super.onCancel();
             } finally {
-                ContextPropagationInterceptor.clearMdc();
+                restoreMdc(previousTraceId, previousRequestId);
             }
         }
     }

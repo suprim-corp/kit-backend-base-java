@@ -7,6 +7,7 @@ import io.grpc.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -64,7 +65,7 @@ class ExceptionInterceptorTest {
         assertNotNull(trailers);
         byte[] data = trailers.get(MetadataUtils.ERROR_DATA);
         assertNotNull(data);
-        assertEquals("field errors here", new String(data));
+        assertEquals("\"field errors here\"", new String(data, StandardCharsets.UTF_8));
     }
 
     @Test
@@ -285,7 +286,10 @@ class ExceptionInterceptorTest {
         listener.onHalfClose();
 
         assertEquals("1006", closedMetadata.get().get(MetadataUtils.ERROR_CODE));
-        assertArrayEquals("error data".getBytes(), closedMetadata.get().get(MetadataUtils.ERROR_DATA));
+        assertArrayEquals(
+                "\"error data\"".getBytes(StandardCharsets.UTF_8),
+                closedMetadata.get().get(MetadataUtils.ERROR_DATA)
+        );
     }
 
     @Test

@@ -20,8 +20,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import static java.util.Objects.isNull;
@@ -31,17 +29,6 @@ import static java.util.Objects.isNull;
  */
 public final class JsonUtils {
     private static final ObjectMapper OBJECT_MAPPER = createObjectMapper();
-    private static final Set<PropertyNamingStrategy> BUILTIN_NAMING_STRATEGIES = Set.of(
-            PropertyNamingStrategies.LOWER_CAMEL_CASE,
-            PropertyNamingStrategies.UPPER_CAMEL_CASE,
-            PropertyNamingStrategies.SNAKE_CASE,
-            PropertyNamingStrategies.UPPER_SNAKE_CASE,
-            PropertyNamingStrategies.LOWER_CASE,
-            PropertyNamingStrategies.KEBAB_CASE,
-            PropertyNamingStrategies.LOWER_DOT_CASE
-    );
-    private static final Map<PropertyNamingStrategy, ObjectMapper> NAMING_MAPPERS =
-            new ConcurrentHashMap<>();
 
     private JsonUtils() {
         throw new UnsupportedOperationException("Utility class cannot be instantiated");
@@ -121,26 +108,11 @@ public final class JsonUtils {
     /** Converts an object to Map using specified naming strategy. */
     public static Map<String, Object> toMap(Object object, PropertyNamingStrategy namingStrategy) {
         try {
-            return mapperFor(namingStrategy).convertValue(object, new TypeReference<>() {});
+            return JsonNamingMappers.forStrategy(namingStrategy)
+                    .convertValue(object, new TypeReference<>() {});
         } catch (Exception e) {
             throw new RuntimeException("Failed to convert object to map", e);
         }
-    }
-
-    private static ObjectMapper mapperFor(PropertyNamingStrategy namingStrategy) {
-        PropertyNamingStrategy strategy = Optional.ofNullable(namingStrategy)
-            .orElse(PropertyNamingStrategies.SNAKE_CASE);
-        if (!BUILTIN_NAMING_STRATEGIES.contains(strategy)) {
-            return createNamingMapper(strategy);
-        }
-        return NAMING_MAPPERS.computeIfAbsent(strategy, JsonUtils::createNamingMapper);
-    }
-
-    private static ObjectMapper createNamingMapper(PropertyNamingStrategy strategy) {
-        return JsonMapper.builderWithJackson2Defaults()
-            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
-            .propertyNamingStrategy(strategy)
-            .build();
     }
 
     /** Converts a Map to object. */
@@ -176,7 +148,11 @@ public final class JsonUtils {
             return Map.of();
         }
         try {
-            return OBJECT_MAPPER.readValue(json, new TypeReference<>() {});
+            Map<String, Object> result = OBJECT_MAPPER.readValue(json, new TypeReference<>() {});
+            if (isNull(result)) {
+                return Map.of();
+            }
+            return result;
         } catch (Exception e) {
             throw new RuntimeException("Failed to parse JSON string to map: " + e.getMessage(), e);
         }
@@ -245,7 +221,9 @@ public final class JsonUtils {
 
     /** Creates a mutable HashMap from key-value pair. */
     public static Map<String, Object> mutableMap(String key, Object value) {
-        return new HashMap<>(Map.of(key, value));
+        Map<String, Object> map = new HashMap<>();
+        map.put(key, value);
+        return map;
     }
 
     /** Parses any object (including PGobject) to Map. Returns null if input is null. */

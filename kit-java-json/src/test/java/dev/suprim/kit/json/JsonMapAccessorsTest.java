@@ -168,6 +168,14 @@ class JsonMapAccessorsTest {
 
     // mutableMap tests
     @Test
+    void mutableMap_shouldAllowNullKeyAndValue() {
+        Map<String, Object> map = JsonUtils.mutableMap(null, null);
+
+        assertTrue(map.containsKey(null));
+        assertNull(map.get(null));
+    }
+
+    @Test
     void mutableMap_shouldCreateMutableMap() {
         Map<String, Object> map = JsonUtils.mutableMap("key", "value");
         assertDoesNotThrow(() -> map.put("another", "entry"));

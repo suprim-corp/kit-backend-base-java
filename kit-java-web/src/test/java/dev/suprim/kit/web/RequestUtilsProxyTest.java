@@ -53,6 +53,46 @@ class RequestUtilsProxyTest {
     }
 
     @Test
+    void getClientIpAddress_ignoresSpoofedLeftForwardedForEntry() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRemoteAddr()).thenReturn("10.0.0.1");
+        when(request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR))
+                .thenReturn("1.2.3.4, 203.0.113.5");
+
+        assertEquals("203.0.113.5", RequestUtils.getClientIpAddress(request));
+    }
+
+    @Test
+    void getClientIpAddress_skipsTrustedProxyChain() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRemoteAddr()).thenReturn("10.0.0.1");
+        when(request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR))
+                .thenReturn("203.0.113.5, 10.0.0.2, 10.0.0.1");
+
+        assertEquals("203.0.113.5", RequestUtils.getClientIpAddress(request));
+    }
+
+    @Test
+    void getClientIpAddress_validatesForwardedForIpLiterals() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRemoteAddr()).thenReturn("10.0.0.1");
+        when(request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR))
+                .thenReturn("203.0.113.5, not-an-ip, 999.999.999.999, cafe");
+
+        assertEquals("203.0.113.5", RequestUtils.getClientIpAddress(request));
+    }
+
+    @Test
+    void getClientIpAddress_handlesIpv6ForwardedForEntry() {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRemoteAddr()).thenReturn("10.0.0.1");
+        when(request.getHeader(HttpConstants.HEADER_X_FORWARDED_FOR))
+                .thenReturn("203.0.113.5, fd00::1");
+
+        assertEquals("203.0.113.5", RequestUtils.getClientIpAddress(request));
+    }
+
+    @Test
     void getClientIpAddress_shouldFallbackToRemoteAddr() {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getRemoteAddr()).thenReturn("127.0.0.1");

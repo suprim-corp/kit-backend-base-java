@@ -55,7 +55,10 @@ class ExceptionInterceptorFailureHandlingTest {
         StatusRuntimeException result = interceptor.toStatusException(exception);
 
         byte[] bytes = result.getTrailers().get(MetadataUtils.ERROR_DATA);
-        assertArrayEquals(data.getBytes(StandardCharsets.UTF_8), bytes);
+        assertArrayEquals(
+                ("\"" + data + "\"").getBytes(StandardCharsets.UTF_8),
+                bytes
+        );
     }
 
     @Test

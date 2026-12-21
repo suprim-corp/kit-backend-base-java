@@ -19,6 +19,14 @@
         <!-- Internal -->
         <dependency>
             <groupId>dev.suprim</groupId>
+            <artifactId>kit-java-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.suprim</groupId>
+            <artifactId>kit-java-json</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>dev.suprim</groupId>
             <artifactId>kit-java-exception</artifactId>
             <scope>provided</scope>
         </dependency>

@@ -34,6 +34,19 @@ class PaginatedResponseBuilderTest {
         assertEquals(1, pagination.page());
         assertEquals(20, pagination.size());
         assertTrue(pagination.sorting().isEmpty());
+        assertTrue(pagination.first());
+        assertTrue(pagination.last());
+        assertTrue(pagination.empty());
+    }
+
+    @Test
+    void builder_paginationInfoRejectsNegativeTotal() {
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> PaginatedResponse.PaginationInfo.builder()
+                        .total(-1)
+                        .build()
+        );
     }
 
     @Test
