@@ -11,14 +11,14 @@ Reusable backend utilities for Java applications.
 
 ## Modules
 
-| Module             | Description                                        | Dependencies                    |
-|--------------------|----------------------------------------------------|---------------------------------|
-| `kit-java-core`      | UUID generation, string utilities, data validation | java-uuid-generator             |
-| `kit-java-json`      | Jackson-based JSON utilities                       | kit-java-core, jackson            |
-| `kit-java-exception` | Exception framework with error codes               | kit-java-core                     |
-| `kit-java-crypto`    | AES-256-GCM encryption, HKDF key derivation        | (none)                          |
-| `kit-java-web`       | HTTP utilities, responses, trace propagation       | kit-java-core, kit-java-exception   |
-| `kit-java-grpc`      | gRPC utilities, exception mapping, trace propagation | kit-java-exception, grpc, protobuf|
+| Module               | Description                                          | Dependencies                       |
+|----------------------|------------------------------------------------------|------------------------------------|
+| `kit-java-core`      | UUID generation, string utilities, data validation   | java-uuid-generator                |
+| `kit-java-json`      | Jackson-based JSON utilities                         | kit-java-core, jackson             |
+| `kit-java-exception` | Exception framework with error codes                 | kit-java-core                      |
+| `kit-java-crypto`    | AES-256-GCM encryption, HKDF key derivation          | (none)                             |
+| `kit-java-web`       | HTTP utilities, responses, trace propagation         | kit-java-core, kit-java-exception  |
+| `kit-java-grpc`      | gRPC utilities, exception mapping, trace propagation | kit-java-exception, grpc, protobuf |
 
 ## Installation
 
@@ -40,44 +40,55 @@ Then add the modules you need:
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-core</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 
 <!-- JSON utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-json</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 
 <!-- Exception framework -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-exception</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 
 <!-- Crypto utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-crypto</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 
 <!-- Web utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-web</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 
 <!-- gRPC utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-grpc</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
+
+## Migration to 2.0.0
+
+This release upgrades `kit-java-json` from Jackson 2 to Jackson 3.
+
+- `JsonUtils.getObjectMapper()` now returns `tools.jackson.databind.ObjectMapper`.
+  Update code that declares or uses the returned mapper.
+- `jackson-datatype-jsr310` is no longer a dependency; JavaTime support is built
+  into `tools.jackson.core:jackson-databind`.
+- Migrate Jackson imports from `com.fasterxml.jackson.*` to `tools.jackson.*`.
+  Annotations such as `@JsonProperty` remain in `com.fasterxml.jackson.annotation`.
 
 ## Quick Start
 
