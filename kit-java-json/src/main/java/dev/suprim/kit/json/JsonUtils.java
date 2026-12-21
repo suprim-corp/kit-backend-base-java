@@ -42,8 +42,10 @@ public final class JsonUtils {
         javaTimeModule.addDeserializer(LocalDateTime.class, new ValueDeserializer<>() {
             @Override
             public LocalDateTime deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
-                String dateString = p.getText();
-                if (isNull(dateString) || dateString.isEmpty()) {
+                String dateString = Optional.ofNullable(p.getText())
+                    .filter(value -> !value.isEmpty())
+                    .orElse(null);
+                if (isNull(dateString)) {
                     return null;
                 }
                 try {
