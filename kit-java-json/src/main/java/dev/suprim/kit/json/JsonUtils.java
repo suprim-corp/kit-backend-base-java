@@ -1,11 +1,20 @@
 package dev.suprim.kit.json;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DatabindException;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.PropertyNamingStrategy;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
@@ -16,16 +25,17 @@ import java.util.stream.Collectors;
  * JSON utilities for serialization, deserialization, and map conversions.
  */
 public final class JsonUtils {
+    private static final ObjectMapper OBJECT_MAPPER = createObjectMapper();
 
-    private static final ObjectMapper OBJECT_MAPPER;
+    private JsonUtils() {
+        throw new UnsupportedOperationException("Utility class cannot be instantiated");
+    }
 
-    static {
-        OBJECT_MAPPER = new ObjectMapper();
-
-        JavaTimeModule javaTimeModule = new JavaTimeModule();
-        javaTimeModule.addDeserializer(LocalDateTime.class, new JsonDeserializer<>() {
+    private static ObjectMapper createObjectMapper() {
+        SimpleModule javaTimeModule = new SimpleModule();
+        javaTimeModule.addDeserializer(LocalDateTime.class, new ValueDeserializer<>() {
             @Override
-            public LocalDateTime deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+            public LocalDateTime deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
                 String dateString = p.getText();
                 if (dateString == null || dateString.isEmpty()) {
                     return null;
@@ -37,31 +47,26 @@ public final class JsonUtils {
                     try {
                         return LocalDateTime.parse(dateString, DateTimeFormatter.ISO_LOCAL_DATE_TIME);
                     } catch (Exception e2) {
-                        throw new IOException("Unable to parse date: " + dateString, e2);
+                        throw DatabindException.from(p, "Unable to parse date: " + dateString, e2);
                     }
                 }
             }
         });
-
-        OBJECT_MAPPER.registerModule(javaTimeModule);
-        OBJECT_MAPPER.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        OBJECT_MAPPER.setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE);
+        return JsonMapper.builder()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .enable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+            .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+            .addModule(javaTimeModule)
+            .build();
     }
 
-    private JsonUtils() {
-        throw new UnsupportedOperationException("Utility class cannot be instantiated");
-    }
-
-    /**
-     * Returns the shared ObjectMapper instance.
-     */
+    /** Returns the shared ObjectMapper instance. */
     public static ObjectMapper getObjectMapper() {
         return OBJECT_MAPPER;
     }
 
-    /**
-     * Serializes an object to JSON string.
-     */
+    /** Serializes an object to JSON string. */
     public static String toJsonString(Object object) {
         try {
             return OBJECT_MAPPER.writeValueAsString(object);
@@ -70,9 +75,7 @@ public final class JsonUtils {
         }
     }
 
-    /**
-     * Deserializes JSON string to object.
-     */
+    /** Deserializes JSON string to object. */
     public static <T> T fromJson(String json, Class<T> valueType) {
         try {
             return OBJECT_MAPPER.readValue(json, valueType);
@@ -81,9 +84,7 @@ public final class JsonUtils {
         }
     }
 
-    /**
-     * Deserializes JSON string to object with TypeReference.
-     */
+    /** Deserializes JSON string to object with TypeReference. */
     public static <T> T fromJson(String json, TypeReference<T> typeRef) {
         try {
             return OBJECT_MAPPER.readValue(json, typeRef);
@@ -92,9 +93,7 @@ public final class JsonUtils {
         }
     }
 
-    /**
-     * Converts an object to Map using snake_case keys.
-     */
+    /** Converts an object to Map using snake_case keys. */
     public static Map<String, Object> toMap(Object object) {
         try {
             return OBJECT_MAPPER.convertValue(object, new TypeReference<>() {});
@@ -103,39 +102,36 @@ public final class JsonUtils {
         }
     }
 
-    /**
-     * Converts an object to Map using specified naming strategy.
-     */
+    /** Converts an object to Map using specified naming strategy. */
     public static Map<String, Object> toMap(Object object, PropertyNamingStrategy namingStrategy) {
         try {
-            ObjectMapper mapper = new ObjectMapper();
-            mapper.registerModule(new JavaTimeModule());
-            mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-            mapper.setPropertyNamingStrategy(namingStrategy != null
-                ? namingStrategy
-                : PropertyNamingStrategies.SNAKE_CASE);
+            ObjectMapper mapper = JsonMapper.builder()
+                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+                .enable(SerializationFeature.FAIL_ON_EMPTY_BEANS)
+                .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .propertyNamingStrategy(namingStrategy != null
+                    ? namingStrategy
+                    : PropertyNamingStrategies.SNAKE_CASE
+                )
+                .build();
             return mapper.convertValue(object, new TypeReference<>() {});
         } catch (Exception e) {
             throw new RuntimeException("Failed to convert object to map", e);
         }
     }
 
-    /**
-     * Converts a Map to object.
-     */
-    @SuppressWarnings("unchecked")
+    /** Converts a Map to object. */
     public static <T> T fromMap(Map<String, Object> source, Class<T> valueType) {
         try {
-            Map<String, Object> normalized = (Map<String, Object>) normalizeJsonStrings(source);
-            return OBJECT_MAPPER.convertValue(normalized, valueType);
+            Object normalized = JsonNormalizer.normalizeJsonStrings(source);
+            Map<String, Object> normalizedMap = JsonNormalizer.toStringKeyMap(normalized);
+            return OBJECT_MAPPER.convertValue(normalizedMap, valueType);
         } catch (Exception e) {
             throw new RuntimeException("Failed to map to " + valueType.getSimpleName(), e);
         }
     }
 
-    /**
-     * Converts a List of Maps to List of objects.
-     */
+    /** Converts a List of Maps to List of objects. */
     public static <T> List<T> fromList(List<Map<String, Object>> source, Class<T> valueType) {
         try {
             return source.stream()
@@ -146,9 +142,7 @@ public final class JsonUtils {
         }
     }
 
-    /**
-     * Parses JSON string to Map.
-     */
+    /** Parses JSON string to Map. */
     public static Map<String, Object> parseJsonToMap(String json) {
         if (json == null || json.isBlank()) {
             return Map.of();
@@ -160,9 +154,7 @@ public final class JsonUtils {
         }
     }
 
-    /**
-     * Parses JSON string to Map with String values.
-     */
+    /** Parses JSON string to Map with String values. */
     public static Map<String, String> parseJsonToStringMap(String json) {
         try {
             Map<String, Object> raw = OBJECT_MAPPER.readValue(json, new TypeReference<>() {});
@@ -174,41 +166,31 @@ public final class JsonUtils {
         }
     }
 
-    /**
-     * Safely get a List from a map.
-     */
+    /** Safely get a List from a map. */
     public static List<?> getListFromMap(Map<String, Object> map, String key) {
         Object value = map.get(key);
         return value instanceof List<?> list ? list : List.of();
     }
 
-    /**
-     * Safely get a List from a map with default value.
-     */
+    /** Safely get a List from a map with default value. */
     public static List<?> getListFromMap(Map<String, Object> map, String key, List<?> defaultValue) {
         Object value = map.get(key);
         return value instanceof List<?> list ? list : defaultValue;
     }
 
-    /**
-     * Safely get a Map from a map.
-     */
+    /** Safely get a Map from a map. */
     public static Map<String, Object> getMapFromMap(Map<String, Object> map, String key) {
         Object value = map.get(key);
-        return value instanceof Map<?, ?> rawMap ? convertToStringKeyMap(rawMap) : Map.of();
+        return value instanceof Map<?, ?> rawMap ? JsonNormalizer.toStringKeyMap(rawMap) : Map.of();
     }
 
-    /**
-     * Safely get a Map from a map with default value.
-     */
+    /** Safely get a Map from a map with default value. */
     public static Map<String, Object> getMapFromMap(Map<String, Object> map, String key, Map<String, Object> defaultValue) {
         Object value = map.get(key);
-        return value instanceof Map<?, ?> rawMap ? convertToStringKeyMap(rawMap) : defaultValue;
+        return value instanceof Map<?, ?> rawMap ? JsonNormalizer.toStringKeyMap(rawMap) : defaultValue;
     }
 
-    /**
-     * Converts any object to List of Strings.
-     */
+    /** Converts any object to List of Strings. */
     public static List<String> toStringList(Object obj) {
         if (obj instanceof List<?> list) {
             return list.stream().map(String::valueOf).collect(Collectors.toList());
@@ -216,99 +198,25 @@ public final class JsonUtils {
         return List.of();
     }
 
-    /**
-     * Converts Map with any keys to Map with String keys.
-     */
+    /** Converts Map with any keys to Map with String keys. */
     public static Map<String, Object> toStringKeyMap(Object obj) {
-        return obj instanceof Map<?, ?> rawMap ? convertToStringKeyMap(rawMap) : Map.of();
+        return obj instanceof Map<?, ?> rawMap ? JsonNormalizer.toStringKeyMap(rawMap) : Map.of();
     }
 
-    /**
-     * Creates a mutable HashMap from key-value pair.
-     */
+    /** Creates a mutable HashMap from key-value pair. */
     public static Map<String, Object> mutableMap(String key, Object value) {
         return new HashMap<>(Map.of(key, value));
     }
 
-    /**
-     * Parses any object (including PGobject) to Map.
-     * Returns null if input is null.
-     */
+    /** Parses any object (including PGobject) to Map. Returns null if input is null. */
     public static Map<String, Object> parseToMap(Object obj) {
         if (obj == null) {
             return null;
         }
-        Object normalized = normalizeJsonStrings(obj);
+        Object normalized = JsonNormalizer.normalizeJsonStrings(obj);
         if (normalized instanceof Map<?, ?> map) {
-            return convertToStringKeyMap(map);
+            return JsonNormalizer.toStringKeyMap(map);
         }
         return null;
-    }
-
-    // Helper method to normalize JSON strings
-    private static Object normalizeJsonStrings(Object node) {
-        // Handle PostgreSQL PGobject via reflection to avoid compile-time dependency
-        if (node != null && "org.postgresql.util.PGobject".equals(node.getClass().getName())) {
-            try {
-                java.lang.reflect.Method getValue = node.getClass().getMethod("getValue");
-                String value = (String) getValue.invoke(node);
-                return tryParseJson(value);
-            } catch (Exception e) {
-                return node;
-            }
-        }
-
-        if (node instanceof Map<?, ?> m) {
-            Map<Object, Object> out = new LinkedHashMap<>();
-            for (Map.Entry<?, ?> e : m.entrySet()) {
-                out.put(e.getKey(), normalizeJsonStrings(e.getValue()));
-            }
-            return out;
-        }
-
-        if (node instanceof List<?> list) {
-            List<Object> out = new ArrayList<>(list.size());
-            for (Object v : list) {
-                out.add(normalizeJsonStrings(v));
-            }
-            return out;
-        }
-
-        if (node instanceof String s) {
-            Object parsed = tryParseJson(s);
-            if (parsed instanceof String) {
-                return s;
-            }
-            return normalizeJsonStrings(parsed);
-        }
-
-        return node;
-    }
-
-    private static Object tryParseJson(String s) {
-        if (s == null) return null;
-
-        String cur = s.trim();
-        // Bounded loop to prevent infinite recursion with deeply nested JSON strings
-        for (int i = 0; i < 10; i++) {
-            try {
-                JsonNode node = OBJECT_MAPPER.readTree(cur);
-                if (node.isTextual()) {
-                    String inner = node.textValue();
-                    cur = inner.trim();
-                    continue;
-                }
-                return OBJECT_MAPPER.convertValue(node, Object.class);
-            } catch (Exception ignore) {
-                return cur;
-            }
-        }
-        return cur;
-    }
-
-    private static Map<String, Object> convertToStringKeyMap(Map<?, ?> rawMap) {
-        Map<String, Object> result = new HashMap<>();
-        rawMap.forEach((k, v) -> result.put(String.valueOf(k), v));
-        return result;
     }
 }
