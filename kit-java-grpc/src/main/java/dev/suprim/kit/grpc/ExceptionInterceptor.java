@@ -79,7 +79,7 @@ public class ExceptionInterceptor implements ServerInterceptor {
             String message,
             Object data) {
 
-        Status grpcStatus = GrpcStatusMapper.fromHttpStatus(httpStatus)
+        Status grpcStatus = resolveStatus(httpStatus, code)
                 .withDescription(message);
 
         Metadata trailers = MetadataUtils.withError(code, serializeData(data));
@@ -98,7 +98,7 @@ public class ExceptionInterceptor implements ServerInterceptor {
      * Useful for manually throwing in service implementations.
      */
     public static StatusRuntimeException toStatusException(ApiException e) {
-        Status status = GrpcStatusMapper.fromHttpStatus(e.getHttpStatus())
+        Status status = resolveStatus(e.getHttpStatus(), e.getCode())
                 .withDescription(e.getMessage());
         Metadata metadata = MetadataUtils.withError(e.getCode(), serializeData(e.getData()));
         return status.asRuntimeException(metadata);
@@ -109,9 +109,18 @@ public class ExceptionInterceptor implements ServerInterceptor {
      * Useful for manually throwing in service implementations.
      */
     public static StatusRuntimeException toStatusException(ApiRuntimeException e) {
-        Status status = GrpcStatusMapper.fromHttpStatus(e.getHttpStatus())
+        Status status = resolveStatus(e.getHttpStatus(), e.getCode())
                 .withDescription(e.getMessage());
         Metadata metadata = MetadataUtils.withError(e.getCode(), serializeData(e.getData()));
         return status.asRuntimeException(metadata);
+    }
+
+    private static Status resolveStatus(int httpStatus, int code) {
+        // ApiStatus uses HTTP 200 for every API response and carries the real
+        // status in the body code, so use the code when HTTP status is success.
+        if (httpStatus == 200) {
+            return GrpcStatusMapper.fromHttpStatus(code);
+        }
+        return GrpcStatusMapper.fromHttpStatus(httpStatus);
     }
 }
