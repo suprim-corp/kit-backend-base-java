@@ -1,5 +1,6 @@
 package dev.suprim.kit.exception;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -59,6 +60,6 @@ public enum ApiStatus implements StatusCode {
     }
 
     public static Map<Integer, ApiStatus> getMap() {
-        return MAP;
+        return Collections.unmodifiableMap(MAP);
     }
 }

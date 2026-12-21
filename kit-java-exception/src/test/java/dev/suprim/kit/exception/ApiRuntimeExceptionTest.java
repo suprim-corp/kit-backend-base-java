@@ -57,6 +57,7 @@ class ApiRuntimeExceptionTest {
         assertEquals(1004, ex.getCode());
         assertEquals("Access denied", ex.getMessage());
         assertEquals(403, ex.getHttpStatus());
+        assertEquals(Map.of("resource", "admin"), ex.getData());
     }
 
     @Test

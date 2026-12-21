@@ -67,6 +67,7 @@ class ApiExceptionTest {
         assertEquals(1004, ex.getCode());
         assertEquals("Access denied", ex.getMessage());
         assertEquals(403, ex.getHttpStatus());
+        assertEquals(Map.of("resource", "admin"), ex.getData());
     }
 
     @Test
@@ -168,6 +169,15 @@ class ApiExceptionTest {
         assertEquals(checked.getMessage(), unchecked.getMessage());
         assertEquals(checked.getHttpStatus(), unchecked.getHttpStatus());
         assertTrue(unchecked instanceof RuntimeException);
+    }
+
+    @Test
+    void toUnchecked_shouldPreserveData() {
+        Map<String, String> data = Map.of("field", "email");
+        ApiException checked = new ApiException(CommonErrorCode.VALIDATION_ERROR, "Validation failed", data);
+        ApiRuntimeException unchecked = checked.toUnchecked();
+
+        assertEquals(data, unchecked.getData());
     }
 
     @Test

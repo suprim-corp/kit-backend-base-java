@@ -93,6 +93,16 @@ public class ApiRuntimeException extends RuntimeException {
         this.data = null;
     }
 
+    /**
+     * Creates an ApiRuntimeException with explicit code, message, HTTP status, and data payload.
+     */
+    public ApiRuntimeException(int code, String message, int httpStatus, Object data) {
+        super(message);
+        this.code = code;
+        this.httpStatus = httpStatus;
+        this.data = data;
+    }
+
     public int getCode() {
         return code;
     }
@@ -153,7 +163,7 @@ public class ApiRuntimeException extends RuntimeException {
         }
 
         public ApiRuntimeException build() {
-            ApiRuntimeException ex = new ApiRuntimeException(code, message, httpStatus);
+            ApiRuntimeException ex = new ApiRuntimeException(code, message, httpStatus, data);
             if (nonNull(cause)) {
                 ex.initCause(cause);
             }
