@@ -40,42 +40,42 @@ Then add the modules you need:
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-core</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 
 <!-- JSON utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-json</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 
 <!-- Exception framework -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-exception</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 
 <!-- Crypto utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-crypto</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 
 <!-- Web utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-web</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 
 <!-- gRPC utilities -->
 <dependency>
     <groupId>dev.suprim</groupId>
     <artifactId>kit-java-grpc</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 ```
 
